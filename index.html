@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MastiGamePlay – Play Free Online HTML5 Games</title>
+<meta name="description" content="MastiGamePlay: play free online HTML5 games instantly in your browser. Arcade, puzzle, racing and more. No downloads, works on mobile and desktop.">
+<meta name="theme-color" content="#0f1226">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎮%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="home">
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="logo" href="index.html" aria-label="MastiGamePlay home"><span class="logo-mark">🎮</span>Masti<b>GamePlay</b></a>
+    <nav aria-label="Main"><a href="index.html">Home</a><a href="#all-games" data-jump="all">Games</a><a href="#categories">Categories</a></nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <h1>Play free games. Instantly.</h1>
+      <p>No downloads. No sign-up. Just pick a game and play.</p>
+      <form class="search" role="search" onsubmit="return false">
+        <label for="search" class="sr">Search games</label>
+        <input id="search" type="search" placeholder="Search by name, category or keyword…" autocomplete="off" enterkeyhint="search">
+        <button type="button" id="clear" aria-label="Clear search" hidden>✕</button>
+      </form>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section id="categories" aria-label="Game categories">
+      <div class="cats" id="cats" role="toolbar" aria-label="Filter by category"></div>
+    </section>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <section id="results" hidden>
+      <h2 id="results-title">Results</h2>
+      <div class="grid" id="results-grid"></div>
+    </section>
+
+    <div id="sections">
+      <section id="popular"><h2>🔥 Popular Games</h2><div class="grid" id="popular-grid"></div></section>
+      <section id="new"><h2>✨ New Games</h2><div class="grid" id="new-grid"></div></section>
+      <section id="featured"><h2>⭐ Featured Games</h2><div class="grid" id="featured-grid"></div></section>
+      <section id="all-games"><h2>🎯 All Games</h2><div class="grid" id="all-grid"></div></section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap"><p><strong>MastiGamePlay</strong> – free HTML5 games in your browser.</p><p class="links"><a href="about.html">About</a> · <a href="privacy.html">Privacy Policy</a> · <a href="contact.html">Contact</a></p><p class="small">© <span id="year"></span> MastiGamePlay. All games are original demos.</p></div>
+</footer>
+<script src="script.js"></script>
+</body>
+</html>

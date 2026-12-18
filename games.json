@@ -1,0 +1,43 @@
+{
+  "games": [
+    {
+      "id": "snake",
+      "title": "Snake Game",
+      "category": "Arcade",
+      "thumbnail": "images/snake.jpg",
+      "gameUrl": "games/snake/index.html",
+      "description": "Play the classic snake game.",
+      "instructions": "Arrow keys or WASD to steer. On phones, swipe on the board or use the arrow buttons. Eat the red apples and avoid walls and your own tail.",
+      "keywords": ["classic", "retro", "snake", "apple"],
+      "popular": true,
+      "featured": true,
+      "new": false
+    },
+    {
+      "id": "puzzle",
+      "title": "Slide Puzzle",
+      "category": "Puzzle",
+      "thumbnail": "images/puzzle.jpg",
+      "gameUrl": "games/puzzle/index.html",
+      "description": "Slide the tiles into the right order.",
+      "instructions": "Tap or click a tile next to the empty space to slide it. Put the numbers in order from 1 to 15. Arrow keys also work.",
+      "keywords": ["tiles", "numbers", "brain", "logic", "casual"],
+      "popular": true,
+      "featured": false,
+      "new": true
+    },
+    {
+      "id": "racing",
+      "title": "Highway Racing",
+      "category": "Racing",
+      "thumbnail": "images/racing.jpg",
+      "gameUrl": "games/racing/index.html",
+      "description": "Dodge traffic and race as far as you can.",
+      "instructions": "Arrow keys or A/D to change lanes. On phones, tap the left or right side of the road or use the buttons. Avoid other cars as the speed rises.",
+      "keywords": ["cars", "driving", "highway", "traffic", "speed"],
+      "popular": true,
+      "featured": true,
+      "new": true
+    }
+  ]
+}
