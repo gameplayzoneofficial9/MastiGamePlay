@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Snake</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:6px;box-sizing:border-box}
+#hud{display:flex;gap:24px;font-weight:700}
+canvas{background:#10172e;border-radius:10px;box-shadow:0 0 0 3px #26325e;touch-action:none}
+#pad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,52px);gap:6px}
+#pad button{border:0;border-radius:12px;background:#26325e;color:#fff;font-size:1.4rem;touch-action:manipulation}
+#pad button:active{background:#7c5cff}
+#pad .u{grid-column:2}#pad .l{grid-column:1;grid-row:2}#pad .d{grid-column:2;grid-row:2}#pad .r{grid-column:3;grid-row:2}
+</style></head><body>
+<div id="app"><div id="hud"><span>Score: <b id="sc">0</b></span><span>Best: <b id="bs">0</b></span></div>
+<canvas id="c" width="400" height="400" aria-label="Snake board"></canvas>
+<div id="pad"><button class="u" data-d="u" aria-label="Up">▲</button><button class="l" data-d="l" aria-label="Left">◀</button><button class="d" data-d="d" aria-label="Down">▼</button><button class="r" data-d="r" aria-label="Right">▶</button></div></div>
+<script>
+(function(){
+var N=20,S=20,c=document.getElementById('c'),x=c.getContext('2d');
+var snake,dir,queue,food,score,best=0,timer,state='ready',speed;
+try{best=+localStorage.getItem('gz_snake_best')||0}catch(e){}
+document.getElementById('bs').textContent=best;
+function fit(){var h=window.innerHeight-(document.getElementById('pad').offsetHeight+document.getElementById('hud').offsetHeight+36);
+ var s=Math.max(160,Math.min(window.innerWidth-16,h,520));c.style.width=c.style.height=s+'px';}
+window.addEventListener('resize',fit);fit();
+function reset(){snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];dir={x:1,y:0};queue=[];score=0;speed=120;place();document.getElementById('sc').textContent=0;}
+function place(){do{food={x:Math.random()*N|0,y:Math.random()*N|0}}while(snake.some(function(p){return p.x===food.x&&p.y===food.y}))}
+function start(){if(state==='run')return;reset();state='run';clearInterval(timer);timer=setInterval(tick,speed);}
+function turn(d){
+ var m={u:{x:0,y:-1},d:{x:0,y:1},l:{x:-1,y:0},r:{x:1,y:0}}[d];if(!m)return;
+ if(state!=='run'){start();}
+ var last=queue.length?queue[queue.length-1]:dir;
+ if(m.x===-last.x&&m.y===-last.y||m.x===last.x&&m.y===last.y)return;
+ if(queue.length<3)queue.push(m);}
+function tick(){
+ if(queue.length)dir=queue.shift();
+ var h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+ if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(function(p){return p.x===h.x&&p.y===h.y}))return over();
+ snake.unshift(h);
+ if(h.x===food.x&&h.y===food.y){score++;document.getElementById('sc').textContent=score;place();
+  if(speed>60){speed-=3;clearInterval(timer);timer=setInterval(tick,speed);}}
+ else snake.pop();
+ draw();}
+function over(){clearInterval(timer);state='over';
+ if(score>best){best=score;document.getElementById('bs').textContent=best;try{localStorage.setItem('gz_snake_best',best)}catch(e){}}
+ draw();}
+function draw(){
+ x.fillStyle='#10172e';x.fillRect(0,0,400,400);
+ x.fillStyle='#16203f';for(var i=0;i<N;i++)for(var j=0;j<N;j++)if((i+j)%2)x.fillRect(i*S,j*S,S,S);
+ x.fillStyle='#ff4d6d';x.beginPath();x.arc(food.x*S+10,food.y*S+10,8,0,7);x.fill();
+ snake.forEach(function(p,i){x.fillStyle=i?'#37e08a':'#9dffc8';x.beginPath();x.roundRect?x.roundRect(p.x*S+1,p.y*S+1,S-2,S-2,6):x.rect(p.x*S+1,p.y*S+1,S-2,S-2);x.fill();});
+ if(state!=='run'){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,400,400);x.fillStyle='#fff';x.textAlign='center';
+  x.font='bold 30px system-ui';x.fillText(state==='over'?'Game Over':'Snake',200,170);
+  x.font='18px system-ui';if(state==='over')x.fillText('Score: '+score,200,205);
+  x.fillText('Tap, swipe or press a key to '+(state==='over'?'retry':'start'),200,240);}}
+document.addEventListener('keydown',function(e){
+ var k={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r',W:'u',S:'d',A:'l',D:'r'}[e.key];
+ if(k){e.preventDefault();turn(k);}else if(e.key===' '||e.key==='Enter')start();});
+Array.prototype.forEach.call(document.querySelectorAll('#pad button'),function(b){
+ b.addEventListener('pointerdown',function(e){e.preventDefault();turn(b.dataset.d);});});
+var sx,sy;
+c.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;e.preventDefault();},{passive:false});
+c.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
+c.addEventListener('touchend',function(e){var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<20){if(state!=='run')start();return;}
+ turn(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u'));e.preventDefault();},{passive:false});
+c.addEventListener('mousedown',function(){if(state!=='run')start();});
+reset();draw();
+})();
+</script></body></html>
