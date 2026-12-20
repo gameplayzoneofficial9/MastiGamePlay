@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Tic-Tac-Toe</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#fff;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#app{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px;box-sizing:border-box}
+#modes{display:flex;gap:8px}
+#modes button,button.go{padding:10px 18px;border:0;border-radius:999px;background:#26325e;color:#fff;font-size:.95rem;font-weight:700;min-height:44px;touch-action:manipulation}
+#modes button.on,button.go{background:#7c5cff}
+#score{display:flex;gap:20px;font-weight:700}
+#board{--s:min(88vw,56vh,420px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px}
+.c{border:0;border-radius:14px;background:#1d2247;color:#fff;font-size:calc(var(--s)/4);font-weight:800;cursor:pointer;touch-action:manipulation;padding:0}
+.c.x{color:#00d4ff}.c.o{color:#ff4d6d}.c.w{background:#1f8f63}
+#msg{min-height:1.5em;font-weight:700;color:#37e08a}
+</style></head><body>
+<div id="app">
+<div id="modes"><button id="m1" class="on" type="button">1 Player (vs CPU)</button><button id="m2" type="button">2 Players</button></div>
+<div id="score"><span>X: <b id="sx">0</b></span><span>O: <b id="so">0</b></span><span>Draws: <b id="sd">0</b></span></div>
+<div id="board" role="grid" aria-label="Tic-Tac-Toe board"></div><div id="msg" role="status"></div>
+<button class="go" id="new" type="button">New Round</button></div>
+<script>
+(function(){
+var L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+var b=document.getElementById('board'),bd,turn,over,cpu=true,sc={X:0,O:0,D:0},busy;
+function win(a){for(var i=0;i<L.length;i++){var l=L[i];if(a[l[0]]&&a[l[0]]===a[l[1]]&&a[l[0]]===a[l[2]])return{p:a[l[0]],l:l};}return null;}
+function full(a){return a.every(function(v){return v});}
+function mm(a,p){var w=win(a);if(w)return w.p==='O'?1:-1;if(full(a))return 0;
+ var best=p==='O'?-2:2;
+ for(var i=0;i<9;i++)if(!a[i]){a[i]=p;var s=mm(a,p==='O'?'X':'O');a[i]=null;
+  if(p==='O'?s>best:s<best)best=s;}
+ return best;}
+function cpuMove(){var bi=-1,bs=-2;
+ for(var i=0;i<9;i++)if(!bd[i]){bd[i]='O';var s=mm(bd,'X');bd[i]=null;if(s>bs){bs=s;bi=i;}}
+ return bi;}
+function draw(w){b.innerHTML='';
+ bd.forEach(function(v,i){var e=document.createElement('button');
+  e.className='c'+(v?' '+v.toLowerCase():'')+(w&&w.l.indexOf(i)>-1?' w':'');
+  e.textContent=v||'';e.setAttribute('aria-label','Square '+(i+1)+(v?' '+v:''));
+  e.addEventListener('click',function(){play(i)});b.appendChild(e);});}
+function msg(t){document.getElementById('msg').textContent=t;}
+function check(){var w=win(bd);
+ if(w){over=true;sc[w.p]++;draw(w);msg(w.p+' wins! 🎉');upd();return true;}
+ if(full(bd)){over=true;sc.D++;draw();msg("It's a draw.");upd();return true;}
+ return false;}
+function upd(){document.getElementById('sx').textContent=sc.X;document.getElementById('so').textContent=sc.O;document.getElementById('sd').textContent=sc.D;}
+function play(i){if(over||busy||bd[i])return;
+ bd[i]=turn;draw();if(check())return;
+ turn=turn==='X'?'O':'X';
+ if(cpu&&turn==='O'){busy=true;msg('CPU is thinking…');
+  setTimeout(function(){var m=cpuMove();bd[m]='O';busy=false;draw();if(check())return;turn='X';msg('Your turn (X)');},350);}
+ else msg(turn+"'s turn");}
+function round(){bd=Array(9).fill(null);turn='X';over=false;busy=false;msg(cpu?'Your turn (X)':"X's turn");draw();}
+function mode(c){cpu=c;document.getElementById('m1').classList.toggle('on',c);document.getElementById('m2').classList.toggle('on',!c);sc={X:0,O:0,D:0};upd();round();}
+document.getElementById('m1').addEventListener('click',function(){mode(true)});
+document.getElementById('m2').addEventListener('click',function(){mode(false)});
+document.getElementById('new').addEventListener('click',round);
+round();
+})();
+</script></body></html>
