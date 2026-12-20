@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Memory Match</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#fff;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#app{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px;box-sizing:border-box}
+#hud{display:flex;gap:18px;font-weight:700;flex-wrap:wrap;justify-content:center}
+#board{--s:min(92vw,62vh,480px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:8px}
+.c{border:0;border-radius:12px;font-size:calc(var(--s)/7);background:linear-gradient(135deg,#7c5cff,#00b8e6);color:transparent;cursor:pointer;touch-action:manipulation;transition:transform .2s,background .2s;padding:0}
+.c.f{background:#26325e;color:#fff;transform:rotateY(0)}
+.c.m{background:#1f8f63;color:#fff}
+.c:active{transform:scale(.95)}
+button.go{padding:12px 26px;border:0;border-radius:999px;background:#7c5cff;color:#fff;font-size:1rem;font-weight:700;min-height:44px}
+#msg{min-height:1.5em;font-weight:700;color:#37e08a}
+</style></head><body>
+<div id="app"><div id="hud"><span>Moves: <b id="mv">0</b></span><span>Time: <b id="tm">0</b>s</span><span>Best: <b id="bs">-</b></span></div>
+<div id="board" role="grid" aria-label="Memory cards"></div><div id="msg" role="status"></div>
+<button class="go" id="new" type="button">New Game</button></div>
+<script>
+(function(){
+var EM=['🍎','🚀','🎈','⭐','🐱','🍕','⚽','🎵'],b=document.getElementById('board');
+var cards,open,moves,matched,t0,tid,lock,best=0;
+try{best=+localStorage.getItem('gz_mem_best')||0}catch(e){}
+if(best)document.getElementById('bs').textContent=best;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function newGame(){
+ cards=shuffle(EM.concat(EM).map(function(e,i){return{e:e,s:0}}));open=[];moves=0;matched=0;lock=false;
+ clearInterval(tid);t0=0;
+ document.getElementById('mv').textContent=0;document.getElementById('tm').textContent=0;document.getElementById('msg').textContent='';
+ b.innerHTML='';
+ cards.forEach(function(c,i){var el=document.createElement('button');el.className='c';el.setAttribute('aria-label','Card '+(i+1));
+  el.addEventListener('click',function(){flip(i,el)});c.el=el;b.appendChild(el);});}
+function flip(i,el){
+ if(lock||cards[i].s)return;
+ if(!t0){t0=Date.now();tid=setInterval(function(){document.getElementById('tm').textContent=(Date.now()-t0)/1000|0},500);}
+ cards[i].s=1;el.classList.add('f');el.textContent=cards[i].e;open.push(i);
+ if(open.length===2){
+  moves++;document.getElementById('mv').textContent=moves;lock=true;
+  var a=cards[open[0]],c=cards[open[1]];
+  if(a.e===c.e){a.s=c.s=2;a.el.classList.add('m');c.el.classList.add('m');open=[];lock=false;matched++;
+   if(matched===EM.length)win();}
+  else setTimeout(function(){[a,c].forEach(function(k){k.s=0;k.el.classList.remove('f');k.el.textContent='';});open=[];lock=false;},700);}}
+function win(){clearInterval(tid);
+ document.getElementById('msg').textContent='🎉 You won in '+moves+' moves!';
+ if(!best||moves<best){best=moves;document.getElementById('bs').textContent=best;try{localStorage.setItem('gz_mem_best',best)}catch(e){}}}
+document.getElementById('new').addEventListener('click',newGame);
+newGame();
+})();
+</script></body></html>
