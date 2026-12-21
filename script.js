@@ -129,6 +129,8 @@
     document.addEventListener('webkitfullscreenchange', label);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && player.classList.contains('pseudo-fs')) exit(); });
 
+    setTimeout(function () { try { player.scrollIntoView({ block: 'start' }); } catch (e) {} }, 200);
+
     var rel = games.filter(function (x) { return x.id !== g.id && cats(x).some(function (c) { return cats(g).indexOf(c) !== -1; }); });
     games.forEach(function (x) { if (x.id !== g.id && rel.indexOf(x) === -1) rel.push(x); });
     $('#related-grid').innerHTML = rel.slice(0, 6).map(card).join('');

@@ -63,3 +63,19 @@ h2{font-size:1.35rem;margin:28px 0 14px}
 .page a:not(.btn){color:var(--accent2)}
 .page .btn{display:inline-block;text-decoration:none}
 .links a{color:var(--muted);text-decoration:none}.links a:hover{color:#fff}
+
+/* ---- fixes: mobile overflow, card images, game player height ---- */
+html,body{overflow-x:hidden}
+.card img{height:auto}
+.logo span{white-space:nowrap}
+.bar{gap:10px}
+@media(max-width:600px){
+  .logo{font-size:1.2rem}
+  nav a{margin-left:12px;font-size:.92rem}
+  nav a[href="#categories"]{display:none}
+}
+.crumbs{margin:10px 0 0}
+#game-title{margin:2px 0 0}
+#game-cat{margin:2px 0 8px}
+.player{margin-top:4px;height:clamp(460px,calc(100vh - 230px),720px);min-height:0;scroll-margin-top:68px}
+@supports (height:100dvh){.player{height:clamp(460px,calc(100dvh - 190px),720px)}}
