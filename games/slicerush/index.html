@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Slice Rush</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;box-sizing:border-box}
+#hud{display:flex;gap:18px;font-weight:700;flex-wrap:wrap;justify-content:center}
+canvas{background:#161b3a;border-radius:10px;box-shadow:0 0 0 3px #26325e;touch-action:none}
+</style></head><body>
+<div id="app"><div id="hud"><span>Score: <b id="sc">0</b></span><span>Lives: <b id="lv">3</b></span><span>Best: <b id="bs">0</b></span></div>
+<canvas id="c" width="360" height="560" aria-label="Slice Rush"></canvas></div>
+<script>
+(function(){
+var W=360,H=560,c=document.getElementById('c'),x=c.getContext('2d');
+var COL=['#ff4d6d','#ffb703','#80ed99','#ff9f1c','#c77dff','#4cc9f0'];
+var items=[],parts=[],trail=[],score=0,lives=3,state='ready',spawnT=0,t0=0,last=0,best=0,prev=null,down=false,now=0;
+try{best=+localStorage.getItem('gz_slice_best')||0}catch(e){}
+document.getElementById('bs').textContent=best;
+function fit(){var h=window.innerHeight-(document.getElementById('hud').offsetHeight+26);
+ var s=Math.max(260,Math.min(h,window.innerWidth*560/360-8,780));c.style.height=s+'px';c.style.width=(s*360/560)+'px';}
+window.addEventListener('resize',fit);fit();
+function hud(){document.getElementById('sc').textContent=score;document.getElementById('lv').textContent=lives;}
+function start(){items=[];parts=[];trail=[];score=0;lives=3;t0=0;spawnT=.4;state='play';hud();}
+function end(){state='over';if(score>best){best=score;document.getElementById('bs').textContent=best;try{localStorage.setItem('gz_slice_best',best)}catch(e){}}}
+function spawn(){var bomb=Math.random()<Math.min(.22,.08+t0/300),px=50+Math.random()*(W-100);
+ items.push({x:px,y:H+30,vx:(W/2-px)*.45+(Math.random()-.5)*60,vy:-(820+Math.random()*110),r:bomb?24:26,bomb:bomb,col:COL[Math.random()*COL.length|0],a:0,va:(Math.random()-.5)*6,s:0});}
+function dseg(ax,ay,bx,by,cx,cy){var dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((cx-ax)*dx+(cy-ay)*dy)/l)):0;
+ var px=ax+t*dx,py=ay+t*dy;return Math.hypot(cx-px,cy-py);}
+function cut(it){it.s=1;
+ if(it.bomb){for(var i=0;i<14;i++){var a=Math.random()*6.28,s=80+Math.random()*220;parts.push({x:it.x,y:it.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.6,col:'#ffb703',r:4,h:0});}end();return;}
+ score++;hud();
+ for(var k=0;k<2;k++)parts.push({x:it.x,y:it.y,vx:(k?1:-1)*(90+Math.random()*60)+it.vx*.3,vy:it.vy*.3-60,l:1.2,col:it.col,r:it.r,h:1,a:it.a+(k?Math.PI:0),va:(k?1:-1)*(3+Math.random()*3)});}
+function step(dt){
+ now+=dt;
+ parts.forEach(function(p){p.vy+=(p.h?700:300)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(p.h)p.a+=p.va*dt;});
+ parts=parts.filter(function(p){return p.l>0&&p.y<H+60});
+ trail=trail.filter(function(p){return now-p.t<.18});
+ if(state!=='play')return;
+ t0+=dt;spawnT-=dt;
+ if(spawnT<=0){var n=1+(Math.random()*Math.min(3,1+t0/20)|0);for(var i=0;i<n;i++)spawn();spawnT=Math.max(.55,1.1-t0/80);}
+ items.forEach(function(it){it.vy+=900*dt;it.x+=it.vx*dt;it.y+=it.vy*dt;it.a+=it.va*dt;
+  if(it.y>H+40&&it.vy>0){it.gone=1;if(!it.bomb&&!it.s){lives--;hud();}}});
+ items=items.filter(function(it){return !it.gone&&!it.s});
+ if(lives<=0&&state==='play')end();}
+function draw(){
+ x.fillStyle='#161b3a';x.fillRect(0,0,W,H);
+ items.forEach(function(it){x.save();x.translate(it.x,it.y);x.rotate(it.a);
+  if(it.bomb){x.fillStyle='#111';x.beginPath();x.arc(0,0,it.r,0,7);x.fill();x.strokeStyle='#444';x.lineWidth=3;x.stroke();
+   x.fillStyle='#ff4d6d';x.fillRect(-3,-it.r-9,6,10);x.fillStyle='#ffd23f';x.beginPath();x.arc(0,-it.r-11,5,0,7);x.fill();
+   x.fillStyle='#fff';x.font='bold 18px system-ui';x.textAlign='center';x.fillText('☠',0,6);}
+  else{x.fillStyle=it.col;x.beginPath();x.arc(0,0,it.r,0,7);x.fill();x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.arc(-8,-9,7,0,7);x.fill();
+   x.fillStyle='#2d6a4f';x.fillRect(-2,-it.r-6,4,8);}
+  x.restore();});
+ parts.forEach(function(p){x.globalAlpha=Math.min(1,p.l*2);
+  if(p.h){x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.col;x.beginPath();x.arc(0,0,p.r,0,Math.PI);x.fill();x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.arc(0,0,p.r-5,0,Math.PI);x.fill();x.restore();}
+  else{x.fillStyle=p.col;x.fillRect(p.x,p.y,p.r,p.r);}x.globalAlpha=1;});
+ for(var i=1;i<trail.length;i++){var a=trail[i-1],b=trail[i];if(b.t-a.t>.1)continue;
+  x.strokeStyle='rgba(255,255,255,'+Math.max(0,1-(now-b.t)/.18)+')';x.lineWidth=5;x.lineCap='round';x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();}
+ if(state!=='play'){x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.textAlign='center';
+  x.font='bold 32px system-ui';x.fillText(state==='over'?'Game Over':'Slice Rush',W/2,230);
+  x.font='18px system-ui';if(state==='over')x.fillText('Score: '+score,W/2,265);
+  x.fillText('Swipe to slice fruit. Avoid the bombs!',W/2,300);x.fillText(state==='over'?'Tap to play again':'Tap to start',W/2,332);}}
+function loop(t){var dt=Math.min(.033,(t-last)/1000||0);last=t;step(dt);draw();requestAnimationFrame(loop);}
+function pos(e){var r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
+c.addEventListener('pointerdown',function(e){e.preventDefault();down=true;prev=pos(e);if(state!=='play'){start();}});
+c.addEventListener('pointermove',function(e){e.preventDefault();if(!down)return;var p=pos(e);trail.push({x:p.x,y:p.y,t:now});
+ if(state==='play'&&prev){items.forEach(function(it){if(!it.s&&dseg(prev.x,prev.y,p.x,p.y,it.x,it.y)<it.r)cut(it);});}
+ prev=p;});
+function up(){down=false;prev=null;}
+c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);c.addEventListener('pointerleave',up);
+document.addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter')start();});
+hud();requestAnimationFrame(loop);
+})();
+</script></body></html>
