@@ -73,7 +73,7 @@
       ],
       "popular": true,
       "featured": false,
-      "new": true
+      "new": false
     },
     {
       "id": "tictactoe",
@@ -92,7 +92,7 @@
       ],
       "popular": false,
       "featured": true,
-      "new": true
+      "new": false
     },
     {
       "id": "whack",
@@ -108,6 +108,62 @@
         "fast",
         "reflex",
         "hammer"
+      ],
+      "popular": true,
+      "featured": false,
+      "new": false
+    },
+    {
+      "id": "connect4",
+      "title": "Connect Four",
+      "category": "Strategy",
+      "thumbnail": "images/connect4.jpg",
+      "gameUrl": "games/connect4/index.html",
+      "description": "Drop discs and connect four in a row to win.",
+      "instructions": "Tap a column to drop your disc. Connect four discs in a row, column or diagonal before your opponent. Play the CPU or a friend on the same device.",
+      "keywords": [
+        "four in a row",
+        "discs",
+        "two player",
+        "board game"
+      ],
+      "popular": true,
+      "featured": true,
+      "new": true
+    },
+    {
+      "id": "hangman",
+      "title": "Hangman",
+      "category": "Casual",
+      "thumbnail": "images/hangman.jpg",
+      "gameUrl": "games/hangman/index.html",
+      "description": "Guess the hidden word before you run out of lives.",
+      "instructions": "Tap letters to guess the hidden word. Each wrong guess adds a part to the drawing. You have 6 lives. A category hint is shown above the word.",
+      "keywords": [
+        "word",
+        "letters",
+        "guess",
+        "spelling",
+        "english"
+      ],
+      "popular": false,
+      "featured": false,
+      "new": true
+    },
+    {
+      "id": "bricks",
+      "title": "Brick Breaker",
+      "category": "Arcade",
+      "thumbnail": "images/bricks.jpg",
+      "gameUrl": "games/bricks/index.html",
+      "description": "Bounce the ball and smash every brick.",
+      "instructions": "Drag your finger or mouse to move the paddle, and tap to launch the ball. Break all the bricks to reach the next level. Arrow keys also work. You have 3 lives.",
+      "keywords": [
+        "breakout",
+        "ball",
+        "paddle",
+        "bricks",
+        "classic"
       ],
       "popular": true,
       "featured": false,
