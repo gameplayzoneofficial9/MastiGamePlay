@@ -186,7 +186,7 @@
       ],
       "popular": true,
       "featured": true,
-      "new": true
+      "new": false
     },
     {
       "id": "ninjadash",
@@ -205,7 +205,7 @@
       ],
       "popular": true,
       "featured": false,
-      "new": true
+      "new": false
     },
     {
       "id": "slicerush",
@@ -223,6 +223,64 @@
         "reflex"
       ],
       "popular": true,
+      "featured": false,
+      "new": false
+    },
+    {
+      "id": "penalty",
+      "title": "Penalty Kick",
+      "category": "Sports",
+      "thumbnail": "images/penalty.jpg",
+      "gameUrl": "games/penalty/index.html",
+      "description": "Beat the goalkeeper in a football penalty shootout.",
+      "instructions": "Tap inside the goal to choose where to shoot. Aim away from the goalkeeper. You get 5 shots, and shots outside the goal are missed.",
+      "keywords": [
+        "football",
+        "soccer",
+        "goal",
+        "goalkeeper",
+        "shootout"
+      ],
+      "popular": true,
+      "featured": true,
+      "new": true
+    },
+    {
+      "id": "cricket",
+      "title": "Cricket Blast",
+      "category": "Sports",
+      "thumbnail": "images/cricket.jpg",
+      "gameUrl": "games/cricket/index.html",
+      "description": "Time your shots and hit sixes in this quick cricket game.",
+      "instructions": "Tap at the right moment, when the ball reaches the hit zone near the batter. A perfect timing gives six runs. If you don't hit the ball, you are bowled. You have 12 balls and 3 wickets.",
+      "keywords": [
+        "cricket",
+        "bat",
+        "six",
+        "four",
+        "runs",
+        "batting"
+      ],
+      "popular": true,
+      "featured": false,
+      "new": true
+    },
+    {
+      "id": "hoop",
+      "title": "Hoop Shots",
+      "category": "Sports",
+      "thumbnail": "images/hoop.jpg",
+      "gameUrl": "games/hoop/index.html",
+      "description": "Pull back and flick the ball into the basket.",
+      "instructions": "Press and drag down to pull back, then release to shoot the basketball. The dotted line shows the path. Each basket adds 2 seconds, and the hoop starts moving after a few baskets.",
+      "keywords": [
+        "basketball",
+        "basket",
+        "shoot",
+        "dunk",
+        "hoops"
+      ],
+      "popular": false,
       "featured": false,
       "new": true
     }
