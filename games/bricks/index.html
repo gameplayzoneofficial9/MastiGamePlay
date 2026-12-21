@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Brick Breaker</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;box-sizing:border-box}
+#hud{display:flex;gap:18px;font-weight:700;flex-wrap:wrap;justify-content:center}
+canvas{background:#10172e;border-radius:10px;box-shadow:0 0 0 3px #26325e;touch-action:none}
+</style></head><body>
+<div id="app"><div id="hud"><span>Score: <b id="sc">0</b></span><span>Lives: <b id="lv">3</b></span><span>Level: <b id="lvl">1</b></span><span>Best: <b id="bs">0</b></span></div>
+<canvas id="c" width="360" height="520" aria-label="Brick Breaker"></canvas></div>
+<script>
+(function(){
+var W=360,H=520,c=document.getElementById('c'),x=c.getContext('2d');
+var pw=76,ph=12,py=H-34,br=7,cols=7,bw=44,bh=18,gap=6,ox=(W-(cols*bw+(cols-1)*gap))/2,oy=50;
+var px=W/2,bx,by,vx,vy,bricks,score,lives,level,state='ready',last=0,best=0,keys={};
+try{best=+localStorage.getItem('gz_brick_best')||0}catch(e){}
+document.getElementById('bs').textContent=best;
+function fit(){var h=window.innerHeight-(document.getElementById('hud').offsetHeight+26);
+ var s=Math.max(240,Math.min(h,window.innerWidth*520/360-8,760));c.style.height=s+'px';c.style.width=(s*360/520)+'px';}
+window.addEventListener('resize',fit);fit();
+function build(){bricks=[];var rows=Math.min(8,3+level);
+ for(var r=0;r<rows;r++)for(var k=0;k<cols;k++)bricks.push({x:ox+k*(bw+gap),y:oy+r*(bh+gap),a:1,h:(r*45+200)%360});}
+function ready(){bx=px;by=py-br-1;vx=vy=0;state='ready';}
+function newGame(){score=0;lives=3;level=1;build();ready();hud();}
+function hud(){document.getElementById('sc').textContent=score;document.getElementById('lv').textContent=lives;document.getElementById('lvl').textContent=level;}
+function launch(){if(state==='over'){newGame();return;}if(state!=='ready')return;
+ var sp=300+level*35,a=(Math.random()-.5)*.8;vx=sp*Math.sin(a);vy=-sp*Math.cos(a);state='play';}
+function endGame(){state='over';if(score>best){best=score;document.getElementById('bs').textContent=best;try{localStorage.setItem('gz_brick_best',best)}catch(e){}}}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function step(dt){
+ if(keys.ArrowLeft||keys.a)px-=380*dt;if(keys.ArrowRight||keys.d)px+=380*dt;
+ px=clamp(px,pw/2,W-pw/2);
+ if(state==='ready'){bx=px;by=py-br-1;return;}
+ if(state!=='play')return;
+ bx+=vx*dt;by+=vy*dt;
+ if(bx<br){bx=br;vx=Math.abs(vx);}if(bx>W-br){bx=W-br;vx=-Math.abs(vx);}if(by<br){by=br;vy=Math.abs(vy);}
+ if(vy>0&&by+br>=py&&by+br<=py+ph+10&&bx>=px-pw/2-br&&bx<=px+pw/2+br){
+  var rel=clamp((bx-px)/(pw/2),-1,1),sp=Math.hypot(vx,vy),a=rel*1.0;vx=sp*Math.sin(a);vy=-sp*Math.cos(a);by=py-br;}
+ for(var i=0;i<bricks.length;i++){var b=bricks[i];if(!b.a)continue;
+  var cx=clamp(bx,b.x,b.x+bw),cy=clamp(by,b.y,b.y+bh),dx=bx-cx,dy=by-cy;
+  if(dx*dx+dy*dy<br*br){b.a=0;score+=10;hud();
+   if(dx===0&&dy===0)vy=-vy;else if(Math.abs(dx)>Math.abs(dy))vx=dx>0?Math.abs(vx):-Math.abs(vx);else vy=dy>0?Math.abs(vy):-Math.abs(vy);
+   break;}}
+ if(bricks.every(function(b){return !b.a})){level++;build();ready();hud();return;}
+ if(by>H+br){lives--;hud();if(lives<=0)endGame();else ready();}}
+function draw(){
+ x.fillStyle='#10172e';x.fillRect(0,0,W,H);
+ bricks.forEach(function(b){if(!b.a)return;x.fillStyle='hsl('+b.h+',80%,60%)';x.beginPath();x.roundRect?x.roundRect(b.x,b.y,bw,bh,4):x.rect(b.x,b.y,bw,bh);x.fill();});
+ x.fillStyle='#7c5cff';x.beginPath();x.roundRect?x.roundRect(px-pw/2,py,pw,ph,6):x.rect(px-pw/2,py,pw,ph);x.fill();
+ x.fillStyle='#fff';x.beginPath();x.arc(bx,by,br,0,7);x.fill();
+ if(state!=='play'){x.textAlign='center';
+  if(state==='over'){x.fillStyle='rgba(0,0,0,.65)';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.font='bold 30px system-ui';x.fillText('Game Over',W/2,230);x.font='18px system-ui';x.fillText('Score: '+score,W/2,262);x.fillText('Tap to play again',W/2,295);}
+  else{x.fillStyle='#fff';x.font='16px system-ui';x.fillText('Drag to move · Tap to launch',W/2,H/2+60);}}}
+function loop(t){var dt=Math.min(.03,(t-last)/1000||0);last=t;step(dt);draw();requestAnimationFrame(loop);}
+function move(e){var r=c.getBoundingClientRect();px=clamp((e.clientX-r.left)/r.width*W,pw/2,W-pw/2);}
+c.addEventListener('pointermove',function(e){e.preventDefault();move(e);});
+c.addEventListener('pointerdown',function(e){e.preventDefault();move(e);launch();});
+document.addEventListener('keydown',function(e){keys[e.key]=true;if(e.key===' '||e.key==='Enter')launch();if(e.key.indexOf('Arrow')===0)e.preventDefault();});
+document.addEventListener('keyup',function(e){keys[e.key]=false;});
+newGame();requestAnimationFrame(loop);
+})();
+</script></body></html>
