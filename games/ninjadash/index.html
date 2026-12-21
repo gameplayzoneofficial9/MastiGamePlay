@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Ninja Dash</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;box-sizing:border-box}
+#hud{display:flex;gap:22px;font-weight:700}
+canvas{border-radius:10px;box-shadow:0 0 0 3px #26325e;touch-action:none}
+</style></head><body>
+<div id="app"><div id="hud"><span>Score: <b id="sc">0</b></span><span>Best: <b id="bs">0</b></span></div>
+<canvas id="c" width="360" height="520" aria-label="Ninja Dash"></canvas></div>
+<script>
+(function(){
+var W=360,H=520,GY=430,c=document.getElementById('c'),x=c.getContext('2d');
+var NX=70,NW=30,NH=50,ny,nv,jumps,obs,spd,dist,state='ready',last=0,spawnT,runT=0,best=0,bgx=0;
+try{best=+localStorage.getItem('gz_ninja_best')||0}catch(e){}
+document.getElementById('bs').textContent=best;
+function fit(){var h=window.innerHeight-(document.getElementById('hud').offsetHeight+26);
+ var s=Math.max(260,Math.min(h,window.innerWidth*520/360-8,760));c.style.height=s+'px';c.style.width=(s*360/520)+'px';}
+window.addEventListener('resize',fit);fit();
+function reset(){ny=GY-NH;nv=0;jumps=0;obs=[];spd=300;dist=0;spawnT=1;document.getElementById('sc').textContent=0;}
+function start(){if(state==='play')return;reset();state='play';}
+function jump(){if(state!=='play'){start();return;}if(jumps<2){nv=-720;jumps++;}}
+function end(){state='over';var s=dist/10|0;if(s>best){best=s;document.getElementById('bs').textContent=best;try{localStorage.setItem('gz_ninja_best',best)}catch(e){}}}
+function spawn(){var r=Math.random(),o;
+ if(r<.4)o={t:'spike',w:34,h:30};
+ else if(r<.75)o={t:'crate',w:44,h:44+(Math.random()*20|0)};
+ else o={t:'bird',w:42,h:26};
+ o.x=W+40;o.y=o.t==='bird'?GY-46-(Math.random()*20|0):GY-o.h;obs.push(o);}
+function step(dt){
+ bgx=(bgx+(state==='play'?spd:80)*dt*.2)%360;
+ if(state!=='play')return;
+ spd=300+Math.min(320,dist/14);dist+=spd*dt;runT+=dt*(spd/60);
+ document.getElementById('sc').textContent=dist/10|0;
+ nv+=2200*dt;ny+=nv*dt;if(ny>=GY-NH){ny=GY-NH;nv=0;jumps=0;}
+ spawnT-=dt;if(spawnT<=0){spawn();spawnT=(.85+Math.random()*.9)*(320/spd);}
+ obs.forEach(function(o){o.x-=(spd+(o.t==='bird'?70:0))*dt;});
+ obs=obs.filter(function(o){return o.x>-80});
+ var a={x:NX+6,y:ny+6,w:NW-12,h:NH-10};
+ for(var i=0;i<obs.length;i++){var o=obs[i],b={x:o.x+4,y:o.y+4,w:o.w-8,h:o.h-6};
+  if(a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y){end();return;}}}
+function draw(){
+ var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2b1055');g.addColorStop(.6,'#7b2d8e');g.addColorStop(1,'#ff7e5f');
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle='#ffe9a8';x.beginPath();x.arc(280,110,34,0,7);x.fill();
+ x.fillStyle='#3a1a5c';
+ for(var k=-1;k<3;k++){var ox=k*360-bgx*1.5%360;x.beginPath();x.moveTo(ox,GY);x.lineTo(ox+90,GY-120);x.lineTo(ox+180,GY);x.lineTo(ox+270,GY-80);x.lineTo(ox+360,GY);x.fill();}
+ x.fillStyle='#1b1030';x.fillRect(0,GY,W,H-GY);
+ x.fillStyle='#2e1c4d';for(var i=-1;i<10;i++){x.fillRect(i*48-(bgx*5%48),GY+6,30,6);}
+ obs.forEach(function(o){
+  if(o.t==='spike'){x.fillStyle='#d9d9ec';for(var s=0;s<2;s++){x.beginPath();x.moveTo(o.x+s*17,GY);x.lineTo(o.x+s*17+8.5,GY-o.h);x.lineTo(o.x+s*17+17,GY);x.fill();}}
+  else if(o.t==='crate'){x.fillStyle='#a8742f';x.fillRect(o.x,o.y,o.w,o.h);x.strokeStyle='#6b4518';x.lineWidth=3;x.strokeRect(o.x+1.5,o.y+1.5,o.w-3,o.h-3);x.beginPath();x.moveTo(o.x,o.y);x.lineTo(o.x+o.w,o.y+o.h);x.stroke();}
+  else{x.fillStyle='#222';x.beginPath();x.ellipse(o.x+21,o.y+13,20,9,0,0,7);x.fill();x.fillStyle='#ff4d6d';x.beginPath();x.moveTo(o.x+2,o.y+13);x.lineTo(o.x-8,o.y+8);x.lineTo(o.x-8,o.y+18);x.fill();
+   var f=Math.sin(runT*3)*10;x.fillStyle='#444';x.beginPath();x.moveTo(o.x+14,o.y+10);x.lineTo(o.x+26,o.y+10-f);x.lineTo(o.x+30,o.y+13);x.fill();}});
+ // ninja
+ var air=ny<GY-NH-1,leg=air?0:Math.sin(runT*2)*8;
+ x.fillStyle='#10101c';x.fillRect(NX+4,ny+34,8,16+(air?-2:leg*.3));x.fillRect(NX+18,ny+34,8,16-(air?2:leg*.3));
+ x.fillStyle='#16162a';x.beginPath();x.roundRect?x.roundRect(NX,ny+14,NW,24,6):x.rect(NX,ny+14,NW,24);x.fill();
+ x.fillStyle='#10101c';x.beginPath();x.arc(NX+15,ny+10,11,0,7);x.fill();
+ x.fillStyle='#f2c9a0';x.fillRect(NX+14,ny+6,10,7);
+ x.fillStyle='#ff4d6d';x.fillRect(NX+4,ny+4,22,4);x.fillRect(NX-8,ny+4,12,3);
+ x.fillStyle='#fff';x.fillRect(NX+19,ny+8,3,3);
+ if(state!=='play'){x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.textAlign='center';
+  x.font='bold 32px system-ui';x.fillText(state==='over'?'You Crashed!':'Ninja Dash',W/2,210);
+  x.font='18px system-ui';if(state==='over')x.fillText('Score: '+(dist/10|0),W/2,245);
+  x.fillText('Tap to jump · tap again in air to double jump',W/2,280);x.fillText(state==='over'?'Tap to retry':'Tap to start',W/2,312);}}
+function loop(t){var dt=Math.min(.033,(t-last)/1000||0);last=t;step(dt);draw();requestAnimationFrame(loop);}
+c.addEventListener('pointerdown',function(e){e.preventDefault();jump();});
+document.addEventListener('keydown',function(e){if(e.key===' '||e.key==='ArrowUp'||e.key==='w'||e.key==='W'||e.key==='Enter'){e.preventDefault();jump();}});
+reset();requestAnimationFrame(loop);
+})();
+</script></body></html>
