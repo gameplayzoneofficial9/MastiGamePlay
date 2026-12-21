@@ -129,7 +129,7 @@
       ],
       "popular": true,
       "featured": true,
-      "new": true
+      "new": false
     },
     {
       "id": "hangman",
@@ -148,7 +148,7 @@
       ],
       "popular": false,
       "featured": false,
-      "new": true
+      "new": false
     },
     {
       "id": "bricks",
@@ -164,6 +164,63 @@
         "paddle",
         "bricks",
         "classic"
+      ],
+      "popular": true,
+      "featured": false,
+      "new": false
+    },
+    {
+      "id": "starblaster",
+      "title": "Star Blaster",
+      "category": "Action",
+      "thumbnail": "images/starblaster.jpg",
+      "gameUrl": "games/starblaster/index.html",
+      "description": "Blast alien ships in this fast space shooter.",
+      "instructions": "Drag your finger (or mouse, or arrow keys) to move your ship. It fires by itself. Shoot the alien ships and don't let them reach you or the bottom of the screen. You have 3 lives.",
+      "keywords": [
+        "space",
+        "shooter",
+        "aliens",
+        "spaceship",
+        "blaster"
+      ],
+      "popular": true,
+      "featured": true,
+      "new": true
+    },
+    {
+      "id": "ninjadash",
+      "title": "Ninja Dash",
+      "category": "Action",
+      "thumbnail": "images/ninjadash.jpg",
+      "gameUrl": "games/ninjadash/index.html",
+      "description": "Run, jump and dodge as a speedy ninja.",
+      "instructions": "Tap the screen (or press Space) to jump. Tap again in the air to double jump. Dodge spikes, crates and flying birds. The faster you run, the higher your score.",
+      "keywords": [
+        "runner",
+        "jump",
+        "ninja",
+        "endless",
+        "run"
+      ],
+      "popular": true,
+      "featured": false,
+      "new": true
+    },
+    {
+      "id": "slicerush",
+      "title": "Slice Rush",
+      "category": "Action",
+      "thumbnail": "images/slicerush.jpg",
+      "gameUrl": "games/slicerush/index.html",
+      "description": "Swipe to slice flying fruit, but avoid the bombs.",
+      "instructions": "Swipe your finger across the screen to slice the fruit as it flies up. Don't slice the bombs! You lose a life each time a fruit falls without being sliced. You have 3 lives.",
+      "keywords": [
+        "fruit",
+        "swipe",
+        "slice",
+        "bomb",
+        "reflex"
       ],
       "popular": true,
       "featured": false,
