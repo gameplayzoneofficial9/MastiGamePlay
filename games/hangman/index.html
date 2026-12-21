@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Hangman</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#fff;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#app{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;box-sizing:border-box}
+#hud{display:flex;gap:18px;font-weight:700;flex-wrap:wrap;justify-content:center}
+svg{width:min(46vw,26vh,190px);height:auto}
+svg line,svg circle,svg path{stroke:#9aa1cf;stroke-width:5;stroke-linecap:round;fill:none}
+.part{display:none}.part.on{display:inline}
+svg .part{stroke:#ff4d6d}
+#hint{color:#9aa1cf;font-size:.9rem}
+#word{font-size:clamp(1.6rem,8vw,2.4rem);letter-spacing:.25em;font-weight:800;min-height:1.3em;text-align:center}
+#kb{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;width:min(96vw,440px)}
+#kb button{padding:0;height:42px;border:0;border-radius:8px;background:#26325e;color:#fff;font-weight:700;font-size:1rem;touch-action:manipulation}
+#kb button:disabled{opacity:.3}#kb button.ok{background:#1f8f63;opacity:1}#kb button.no{background:#8a2c44}
+#msg{min-height:1.4em;font-weight:700;color:#37e08a;text-align:center}
+button.go{padding:11px 24px;border:0;border-radius:999px;background:#7c5cff;color:#fff;font-size:1rem;font-weight:700;min-height:44px}
+</style></head><body>
+<div id="app">
+<div id="hud"><span>Wins: <b id="w">0</b></span><span>Streak: <b id="s">0</b></span><span>Lives: <b id="l">6</b></span></div>
+<svg viewBox="0 0 140 160" aria-label="Hangman drawing"><line x1="10" y1="150" x2="90" y2="150"/><line x1="30" y1="150" x2="30" y2="15"/><line x1="30" y1="15" x2="95" y2="15"/><line x1="95" y1="15" x2="95" y2="35"/>
+<circle class="part" cx="95" cy="48" r="13"/><line class="part" x1="95" y1="61" x2="95" y2="100"/><line class="part" x1="95" y1="70" x2="75" y2="88"/><line class="part" x1="95" y1="70" x2="115" y2="88"/><line class="part" x1="95" y1="100" x2="78" y2="128"/><line class="part" x1="95" y1="100" x2="112" y2="128"/></svg>
+<div id="hint"></div><div id="word" aria-live="polite"></div><div id="msg" role="status"></div>
+<div id="kb"></div>
+<button class="go" id="new" type="button">New Word</button></div>
+<script>
+(function(){
+var WORDS={Animal:['ELEPHANT','GIRAFFE','DOLPHIN','KANGAROO','PENGUIN','TIGER','MONKEY','RABBIT','CROCODILE','BUTTERFLY'],
+Fruit:['BANANA','MANGO','ORANGE','PINEAPPLE','STRAWBERRY','WATERMELON','PAPAYA','GRAPES','CHERRY','COCONUT'],
+Country:['INDIA','JAPAN','BRAZIL','CANADA','EGYPT','FRANCE','GERMANY','NEPAL','AUSTRALIA','MEXICO'],
+Sport:['CRICKET','FOOTBALL','TENNIS','HOCKEY','BADMINTON','KABADDI','BASKETBALL','SWIMMING','CYCLING','BOXING'],
+Thing:['COMPUTER','MOBILE','UMBRELLA','BICYCLE','GUITAR','CAMERA','ROCKET','PENCIL','WINDOW','LANTERN']};
+var word,cat,got,wrong,over,wins=0,streak=0,parts=document.querySelectorAll('.part'),kb=document.getElementById('kb');
+function $(i){return document.getElementById(i)}
+function pick(){var cs=Object.keys(WORDS);cat=cs[Math.random()*cs.length|0];var l=WORDS[cat];word=l[Math.random()*l.length|0];}
+function show(){$('word').textContent=word.split('').map(function(c){return got.indexOf(c)>-1?c:'_'}).join(' ');
+ $('l').textContent=6-wrong;$('w').textContent=wins;$('s').textContent=streak;
+ for(var i=0;i<parts.length;i++)parts[i].classList.toggle('on',i<wrong);}
+function build(){kb.innerHTML='';'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(function(ch){
+ var b=document.createElement('button');b.textContent=ch;b.type='button';b.id='k'+ch;b.setAttribute('aria-label','Letter '+ch);
+ b.addEventListener('click',function(){guess(ch)});kb.appendChild(b);});}
+function guess(ch){
+ if(over||got.indexOf(ch)>-1)return;
+ var b=$('k'+ch);got.push(ch);b.disabled=true;
+ if(word.indexOf(ch)>-1){b.className='ok';}else{b.className='no';wrong++;}
+ show();
+ if(word.split('').every(function(c){return got.indexOf(c)>-1})){over=true;wins++;streak++;show();$('msg').textContent='🎉 You got it!';}
+ else if(wrong>=6){over=true;streak=0;show();$('word').textContent=word.split('').join(' ');$('msg').textContent='Game over. The word was '+word+'.';}}
+function start(){pick();got=[];wrong=0;over=false;build();$('hint').textContent='Category: '+cat+' ('+word.length+' letters)';$('msg').textContent='';show();}
+document.addEventListener('keydown',function(e){var k=(e.key||'').toUpperCase();if(/^[A-Z]$/.test(k)&&!e.ctrlKey&&!e.metaKey)guess(k);});
+$('new').addEventListener('click',start);
+start();
+})();
+</script></body></html>
