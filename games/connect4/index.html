@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Connect Four</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#fff;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#app{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px;box-sizing:border-box}
+#modes{display:flex;gap:8px}
+#modes button,button.go{padding:10px 18px;border:0;border-radius:999px;background:#26325e;color:#fff;font-size:.95rem;font-weight:700;min-height:44px;touch-action:manipulation}
+#modes button.on,button.go{background:#7c5cff}
+#board{--c:min(12.5vw,8.2vh,62px);display:grid;grid-template-columns:repeat(7,var(--c));gap:4px;padding:8px;background:#1e4fd8;border-radius:14px}
+.col{display:flex;flex-direction:column;gap:4px;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+.cell{width:var(--c);height:var(--c);border-radius:50%;background:#0b1020;display:block}
+.cell.p1{background:#ff4d6d}.cell.p2{background:#ffd23f}.cell.w{box-shadow:0 0 0 4px #fff inset}
+#msg{min-height:1.5em;font-weight:700;color:#37e08a}
+</style></head><body>
+<div id="app">
+<div id="modes"><button id="m1" class="on" type="button">1 Player (vs CPU)</button><button id="m2" type="button">2 Players</button></div>
+<div id="msg" role="status"></div>
+<div id="board" aria-label="Connect Four board"></div>
+<button class="go" id="new" type="button">New Game</button></div>
+<script>
+(function(){
+var R=6,C=7,bd,turn,over,cpu=true,busy,el=document.getElementById('board');
+function empty(){var b=[];for(var r=0;r<R;r++){b.push(Array(C).fill(0));}return b;}
+function drop(b,c,p){for(var r=R-1;r>=0;r--)if(!b[r][c]){b[r][c]=p;return r;}return -1;}
+function win(b,p){var d=[[0,1],[1,0],[1,1],[1,-1]];
+ for(var r=0;r<R;r++)for(var c=0;c<C;c++)if(b[r][c]===p)for(var k=0;k<4;k++){
+  var cells=[[r,c]];for(var i=1;i<4;i++){var rr=r+d[k][0]*i,cc=c+d[k][1]*i;
+   if(rr<0||rr>=R||cc<0||cc>=C||b[rr][cc]!==p)break;cells.push([rr,cc]);}
+  if(cells.length===4)return cells;}
+ return null;}
+function full(b){return b[0].every(function(v){return v});}
+function msg(t){document.getElementById('msg').textContent=t;}
+function draw(w){
+ el.innerHTML='';
+ for(var c=0;c<C;c++){(function(c){
+  var col=document.createElement('button');col.className='col';col.setAttribute('aria-label','Column '+(c+1));
+  for(var r=0;r<R;r++){var s=document.createElement('span');s.className='cell'+(bd[r][c]?' p'+bd[r][c]:'');
+   if(w&&w.some(function(x){return x[0]===r&&x[1]===c}))s.className+=' w';col.appendChild(s);}
+  col.addEventListener('click',function(){play(c)});el.appendChild(col);})(c);}}
+function cpuPick(){
+ var order=[3,2,4,1,5,0,6],i,c;
+ for(i=0;i<C;i++){c=order[i];var r=drop(bd,c,2);if(r>=0){var w=win(bd,2);bd[r][c]=0;if(w)return c;}}
+ for(i=0;i<C;i++){c=order[i];var r2=drop(bd,c,1);if(r2>=0){var w2=win(bd,1);bd[r2][c]=0;if(w2)return c;}}
+ var safe=[];
+ for(i=0;i<C;i++){c=order[i];var r3=drop(bd,c,2);if(r3<0)continue;
+  var bad=false;var r4=drop(bd,c,1);if(r4>=0){if(win(bd,1))bad=true;bd[r4][c]=0;}
+  bd[r3][c]=0;if(!bad)safe.push(c);}
+ if(safe.length)return safe[Math.random()<.7?0:Math.random()*safe.length|0];
+ for(i=0;i<C;i++)if(!bd[0][order[i]])return order[i];
+ return 0;}
+function finish(p){var w=win(bd,p);
+ if(w){over=true;draw(w);msg((cpu?(p===1?'You win! 🎉':'CPU wins!'):'Player '+p+' wins! 🎉'));return true;}
+ if(full(bd)){over=true;draw();msg("It's a draw.");return true;}
+ return false;}
+function play(c){
+ if(over||busy)return;
+ if(drop(bd,c,turn)<0)return;
+ draw();if(finish(turn))return;
+ turn=turn===1?2:1;
+ if(cpu&&turn===2){busy=true;msg('CPU is thinking…');
+  setTimeout(function(){drop(bd,cpuPick(),2);busy=false;draw();if(finish(2))return;turn=1;msg('Your turn (red)');},400);}
+ else msg(cpu?'Your turn (red)':'Player '+turn+(turn===1?' (red)':' (yellow)')+'’s turn');}
+function start(){bd=empty();turn=1;over=false;busy=false;msg(cpu?'Your turn (red)':'Player 1 (red) starts');draw();}
+function mode(c){cpu=c;document.getElementById('m1').classList.toggle('on',c);document.getElementById('m2').classList.toggle('on',!c);start();}
+document.getElementById('m1').addEventListener('click',function(){mode(true)});
+document.getElementById('m2').addEventListener('click',function(){mode(false)});
+document.getElementById('new').addEventListener('click',start);
+start();
+})();
+</script></body></html>
