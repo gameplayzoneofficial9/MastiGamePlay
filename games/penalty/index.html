@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Penalty Kick</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;box-sizing:border-box}
+#hud{display:flex;gap:18px;font-weight:700;flex-wrap:wrap;justify-content:center}
+canvas{border-radius:10px;box-shadow:0 0 0 3px #26325e;touch-action:none}
+</style></head><body>
+<div id="app"><div id="hud"><span>Goals: <b id="gl">0</b></span><span>Shots left: <b id="sl">5</b></span><span>Best: <b id="bs">0</b></span></div>
+<canvas id="c" width="360" height="520" aria-label="Penalty Kick"></canvas></div>
+<script>
+(function(){
+var W=360,H=520,GL=40,GR=320,GT=80,GB=205,BX=180,BY=440,TOTAL=5;
+var c=document.getElementById('c'),x=c.getContext('2d');
+var state='ready',shots=0,goals=0,phase='aim',ft=0,msg='',msgT=0,last=0,best=0;
+var ball={x:BX,y:BY,s:1},tgt={x:0,y:0},kx=180,ky=150,k0={x:180,y:150},k1={x:180,y:150},aim={x:180,y:140};
+try{best=+localStorage.getItem('gz_pen_best')||0}catch(e){}
+document.getElementById('bs').textContent=best;
+function fit(){var h=window.innerHeight-(document.getElementById('hud').offsetHeight+26);
+ var s=Math.max(260,Math.min(h,window.innerWidth*520/360-8,760));c.style.height=s+'px';c.style.width=(s*360/520)+'px';}
+window.addEventListener('resize',fit);fit();
+function hud(){document.getElementById('gl').textContent=goals;document.getElementById('sl').textContent=TOTAL-shots;}
+function start(){state='play';shots=0;goals=0;newShot();hud();}
+function newShot(){phase='aim';ball.x=BX;ball.y=BY;ball.s=1;kx=180;ky=150;msg='';}
+function shoot(px,py){
+ if(phase!=='aim'||state!=='play')return;
+ tgt.x=px;tgt.y=py;phase='fly';ft=0;
+ var xs=[85,180,275];k0={x:kx,y:ky};k1={x:xs[Math.random()*3|0]+(Math.random()-.5)*30,y:Math.random()<.5?135:165};}
+function ease(t){return 1-(1-t)*(1-t);}
+function resolve(){
+ var inGoal=tgt.x>GL+8&&tgt.x<GR-8&&tgt.y>GT+8&&tgt.y<GB-4;
+ var dx=(tgt.x-kx)/56,dy=(tgt.y-ky)/62,saved=dx*dx+dy*dy<1;
+ shots++;
+ if(!inGoal)msg='Missed!';else if(saved)msg='Saved!';else{goals++;msg='GOAL! ⚽';}
+ hud();phase='result';msgT=1.1;}
+function end(){state='over';if(goals>best){best=goals;document.getElementById('bs').textContent=best;try{localStorage.setItem('gz_pen_best',best)}catch(e){}}}
+function step(dt){
+ if(phase==='fly'){ft+=dt/.55;var t=Math.min(1,ft),e=ease(t);
+  ball.x=BX+(tgt.x-BX)*e;ball.y=BY+(tgt.y-BY)*e;ball.s=1-.5*e;
+  var kt=ease(Math.min(1,ft/.7));kx=k0.x+(k1.x-k0.x)*kt;ky=k0.y+(k1.y-k0.y)*kt;
+  if(t>=1)resolve();}
+ else if(phase==='result'){msgT-=dt;if(msgT<=0){if(shots>=TOTAL)end();else newShot();}}}
+function draw(){
+ for(var i=0;i<8;i++){x.fillStyle=i%2?'#2f8f4e':'#2a8046';x.fillRect(0,i*65,W,65);}
+ x.fillStyle='#e8f5e9';x.fillRect(0,GB+2,W,3);
+ x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=3;x.strokeRect(70,GB+2,220,120);
+ x.fillStyle='rgba(255,255,255,.12)';x.fillRect(GL,GT,GR-GL,GB-GT);
+ x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=1;
+ for(var gx=GL;gx<=GR;gx+=14){x.beginPath();x.moveTo(gx,GT);x.lineTo(gx,GB);x.stroke();}
+ for(var gy=GT;gy<=GB;gy+=14){x.beginPath();x.moveTo(GL,gy);x.lineTo(GR,gy);x.stroke();}
+ x.strokeStyle='#fff';x.lineWidth=7;x.beginPath();x.moveTo(GL,GB);x.lineTo(GL,GT);x.lineTo(GR,GT);x.lineTo(GR,GB);x.stroke();
+ // keeper
+ x.fillStyle='#ffd23f';x.fillRect(kx-13,ky-8,26,40);x.fillStyle='#f2c9a0';x.beginPath();x.arc(kx,ky-18,10,0,7);x.fill();
+ x.strokeStyle='#ffd23f';x.lineWidth=7;x.lineCap='round';x.beginPath();x.moveTo(kx-13,ky);x.lineTo(kx-30,ky-14);x.moveTo(kx+13,ky);x.lineTo(kx+30,ky-14);x.stroke();
+ x.fillStyle='#222';x.fillRect(kx-12,ky+32,9,18);x.fillRect(kx+3,ky+32,9,18);
+ // spot
+ x.fillStyle='#fff';x.beginPath();x.arc(BX,BY+14,3,0,7);x.fill();
+ // aim marker
+ if(phase==='aim'&&state==='play'){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=2;x.beginPath();x.arc(aim.x,aim.y,14,0,7);x.moveTo(aim.x-20,aim.y);x.lineTo(aim.x+20,aim.y);x.moveTo(aim.x,aim.y-20);x.lineTo(aim.x,aim.y+20);x.stroke();}
+ // ball
+ var r=15*ball.s;x.fillStyle='#fff';x.beginPath();x.arc(ball.x,ball.y,r,0,7);x.fill();x.fillStyle='#222';x.beginPath();x.arc(ball.x,ball.y,r*.45,0,7);x.fill();
+ if(msg){x.fillStyle='#fff';x.font='bold 34px system-ui';x.textAlign='center';x.strokeStyle='#000';x.lineWidth=5;x.strokeText(msg,W/2,300);x.fillText(msg,W/2,300);}
+ if(state!=='play'){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.textAlign='center';
+  x.font='bold 32px system-ui';x.fillText(state==='over'?'Full Time!':'Penalty Kick',W/2,220);
+  x.font='18px system-ui';if(state==='over')x.fillText('You scored '+goals+' / '+TOTAL,W/2,255);
+  x.fillText('Tap in the goal to aim your shot',W/2,292);x.fillText(state==='over'?'Tap to play again':'Tap to start',W/2,325);}}
+function loop(t){var dt=Math.min(.033,(t-last)/1000||0);last=t;step(dt);draw();requestAnimationFrame(loop);}
+function pos(e){var r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
+c.addEventListener('pointermove',function(e){e.preventDefault();var p=pos(e);aim.x=p.x;aim.y=Math.min(p.y,330);});
+c.addEventListener('pointerdown',function(e){e.preventDefault();var p=pos(e);
+ if(state!=='play'){start();return;}
+ aim.x=p.x;aim.y=Math.min(p.y,330);shoot(aim.x,aim.y);});
+document.addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter'){if(state!=='play')start();}});
+hud();requestAnimationFrame(loop);
+})();
+</script></body></html>
