@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Lost Temple</title>
+<style>
+html,body{margin:0;background:#0b1020;color:#fff;font-family:system-ui,sans-serif;min-height:100%}
+#app{max-width:560px;margin:0 auto;padding:12px 14px 24px;box-sizing:border-box}
+#top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+#items{font-size:1.1rem}
+#card{margin-top:10px;background:linear-gradient(160deg,#1d2247,#151a3a);border-radius:16px;padding:16px;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+#emo{font-size:3.2rem;text-align:center;line-height:1.1}
+#txt{font-size:1.05rem;line-height:1.55;margin:10px 0 4px}
+#ch{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+#ch button{padding:13px 14px;border:0;border-radius:12px;background:#2b3470;color:#fff;font-size:1rem;font-weight:600;text-align:left;min-height:48px;touch-action:manipulation;cursor:pointer}
+#ch button:active{background:#7c5cff}
+#ch button:disabled{opacity:.45}
+#ch button.end{background:#7c5cff;text-align:center}
+#foot{margin-top:12px;color:#9aa1cf;font-size:.85rem;text-align:center}
+</style></head><body>
+<div id="app">
+<div id="top"><span id="hp">❤️❤️❤️</span><span id="items"></span></div>
+<div id="card"><div id="emo"></div><div id="txt"></div><div id="ch"></div></div>
+<div id="foot"></div></div>
+<script>
+(function(){
+var S={
+start:{e:'🌴',t:'You stand at the edge of a steamy jungle. Somewhere ahead lies the Lost Temple of Aranya and its golden idol. Your torch is lit and your backpack is light. Two paths lie before you.',c:[{t:'Follow the river path',to:'river'},{t:'Take the jungle trail',to:'trail'}]},
+river:{e:'🌊',t:'A rope bridge sways over a roaring river. Down on the shore you spot a small wooden boat.',c:[{t:'Cross the old rope bridge',to:'bridge'},{t:'Row the boat downstream',to:'boat'},{t:'Go back',to:'start'}]},
+bridge:{e:'🪢',hp:-1,t:'Halfway across, a rotten plank snaps under your foot! You grab the rope and scramble to the other side, scraped and shaken. You lose 1 health.',c:[{t:'Hurry on to the temple',to:'gate'}]},
+boat:{e:'🛶',give:'key',t:'The boat drifts into a hidden cave. In the glow of your torch you find a silver key shaped like a sun, resting on a stone. You take it and row back to the path.',c:[{t:'Hurry on to the temple',to:'gate'}]},
+trail:{e:'🔥',give:'map',t:'An old explorer sits by a campfire. "The temple is full of traps," he warns, and hands you a hand-drawn map.',c:[{t:'Rest by the fire (+1 health)',hp:1,give:'rested',hide:'rested',to:'trail'},{t:'Thank him and go on',to:'gate'}]},
+gate:{e:'🏛️',t:'The huge stone doors of the Lost Temple rise before you. A sun-shaped keyhole glows in the middle, but the doors are open just a crack.',c:[{t:'Open the doors with the silver key',need:'key',to:'hall'},{t:'Squeeze through the narrow gap (-1 health)',hp:-1,to:'hall'}]},
+hall:{e:'🕯️',t:'You enter a great hall lit by your torch. Three tunnels lead onward: one carved with snakes, one with a sun, and one with waves.',c:[{t:'The snake tunnel',to:'snake'},{t:'The sun tunnel',to:'trap'},{t:'The wave tunnel',to:'water'}]},
+snake:{e:'🐍',t:'The tunnel is alive with hissing snakes!',c:[{t:'Wave your torch to scare them away',to:'treasure'},{t:'Run straight through (-1 health)',hp:-1,to:'treasure'}]},
+trap:{e:'🧱',t:'The floor is made of stone tiles covered in strange symbols. Some of them must be traps.',c:[{t:'Follow the safe tiles shown on your map',need:'map',to:'treasure'},{t:'Guess and step carefully (50% risk)',rand:[.5,'treasure','trapfail']}]},
+trapfail:{e:'💥',hp:-2,t:'Click! A tile sinks and darts shoot from the walls. You lose 2 health, but you stagger forward.',c:[{t:'Limp onward',to:'treasure'}]},
+water:{e:'💧',t:'A flooded chamber. Under the water, something golden glows beside a stone lever.',c:[{t:'Dive down and pull the lever (-1 health)',hp:-1,give:'amulet',to:'water2'},{t:'Wade past along the wall',to:'treasure'}]},
+water2:{e:'🧿',t:'The lever opens a hidden hatch and an ancient amulet floats up. It feels warm in your hand. You climb out into the next room.',c:[{t:'Go on',to:'treasure'}]},
+treasure:{e:'🗿',t:'In the heart of the temple, the golden idol shines on its pedestal. A stone guardian statue stands beside it, watching with empty eyes.',c:[{t:'Grab the idol (the amulet glows warmly)',show:'amulet',to:'win'},{t:'Grab the idol',hide:'amulet',to:'collapse'},{t:'Leave quietly',to:'leave'}]},
+collapse:{e:'🌋',hp:-1,t:'The guardian cracks open and the whole temple begins to shake! Stones crash down around you (-1 health). You must escape now!',c:[{t:'Take the secret tunnel shown on your map',need:'map',to:'win'},{t:'Sprint back through the main hall (-1 health)',hp:-1,to:'win'}]},
+win:{e:'🏆',end:'win',t:'You burst out into the golden daylight with the idol shining in your hands. The Lost Temple has been found, and you are a legend!'},
+leave:{e:'🚶',end:'safe',t:'You decide the idol is not worth the risk and tiptoe out of the temple. You are alive, but your pockets are empty. Maybe next time...'},
+dead:{e:'💀',end:'dead',t:'Your strength gives out. The jungle goes quiet, and the temple keeps its secrets...'}};
+var ICON={torch:'🔥',key:'🗝️',map:'🗺️',amulet:'🧿'};
+var hp,items,found={};
+try{found=JSON.parse(localStorage.getItem('gz_temple_end')||'{}')||{}}catch(e){}
+function $(i){return document.getElementById(i)}
+function clamp(v){return Math.max(0,Math.min(3,v));}
+function newGame(){hp=3;items={torch:1};go('start');}
+function go(id){
+ var n=S[id];
+ if(hp<=0&&id!=='dead'){id='dead';n=S.dead;}
+ if(n.hp)hp=clamp(hp+n.hp);
+ if(hp<=0&&id!=='dead'){id='dead';n=S.dead;}
+ if(n.give)items[n.give]=1;
+ render(id,n);}
+function render(id,n){
+ var h='';for(var i=0;i<3;i++)h+=i<hp?'❤️':'🖤';$('hp').textContent=h;
+ var it=[];for(var k in ICON)if(items[k])it.push(ICON[k]);$('items').textContent=it.join(' ');
+ $('emo').textContent=n.e;$('txt').textContent=n.t;
+ var box=$('ch');box.innerHTML='';
+ if(n.end){found[n.end]=1;try{localStorage.setItem('gz_temple_end',JSON.stringify(found))}catch(e){}
+  var b=document.createElement('button');b.className='end';b.textContent='↻ Play again';b.addEventListener('click',newGame);box.appendChild(b);}
+ else n.c.forEach(function(ch){
+  if(ch.hide&&items[ch.hide])return;if(ch.show&&!items[ch.show])return;
+  var b=document.createElement('button');var lack=ch.need&&!items[ch.need];
+  b.textContent=ch.t+(lack?' (you need the '+ch.need+')':'');b.disabled=!!lack;
+  b.addEventListener('click',function(){choose(ch)});box.appendChild(b);});
+ var cnt=Object.keys(found).length;$('foot').textContent='Endings found: '+cnt+' / 3';}
+function choose(ch){
+ if(ch.need&&!items[ch.need])return;
+ if(ch.hp)hp=clamp(hp+ch.hp);
+ if(ch.give)items[ch.give]=1;
+ var to=ch.rand?(Math.random()<ch.rand[0]?ch.rand[1]:ch.rand[2]):ch.to;
+ go(to);}
+newGame();
+})();
+</script></body></html>
