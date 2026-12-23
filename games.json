@@ -301,7 +301,7 @@
       ],
       "popular": true,
       "featured": true,
-      "new": true
+      "new": false
     },
     {
       "id": "dungeon",
@@ -321,7 +321,7 @@
       ],
       "popular": true,
       "featured": false,
-      "new": true
+      "new": false
     },
     {
       "id": "temple",
@@ -341,6 +341,68 @@
       ],
       "popular": false,
       "featured": true,
+      "new": false
+    },
+    {
+      "id": "tugbattle",
+      "title": "Tug Battle",
+      "category": "Multiplayer",
+      "thumbnail": "images/tugbattle.jpg",
+      "gameUrl": "games/tugbattle/index.html",
+      "description": "Two players on one phone: tap faster to win the tug of war.",
+      "instructions": "Two players sit on opposite sides of the phone. Each player taps their own half of the screen as fast as possible to drag the rope to their edge. After the countdown, the first player to pull the rope all the way wins.",
+      "keywords": [
+        "2 player",
+        "two player",
+        "friends",
+        "tap",
+        "versus",
+        "tug of war"
+      ],
+      "popular": true,
+      "featured": true,
+      "new": true
+    },
+    {
+      "id": "paddleduel",
+      "title": "Paddle Duel",
+      "category": "Multiplayer",
+      "thumbnail": "images/paddleduel.jpg",
+      "gameUrl": "games/paddleduel/index.html",
+      "description": "Face your friend in a fast two-player paddle ball match.",
+      "instructions": "Two players sit on opposite sides of the phone. Slide your finger left and right on your half of the screen to move your paddle and bounce the ball back. The first player to score 5 points wins. On a computer, use the arrow keys and A/D.",
+      "keywords": [
+        "2 player",
+        "two player",
+        "friends",
+        "versus",
+        "paddle",
+        "ball",
+        "table tennis"
+      ],
+      "popular": true,
+      "featured": false,
+      "new": true
+    },
+    {
+      "id": "reactionduel",
+      "title": "Reaction Duel",
+      "category": "Multiplayer",
+      "thumbnail": "images/reactionduel.jpg",
+      "gameUrl": "games/reactionduel/index.html",
+      "description": "Who has the faster reflexes? Tap when the screen turns green.",
+      "instructions": "Two players sit on opposite sides of the phone. Wait until the screen turns green, then tap your half of the screen before your friend does. If you tap while it is red, you lose the round. The first player to win 3 rounds wins the match.",
+      "keywords": [
+        "2 player",
+        "two player",
+        "friends",
+        "reflex",
+        "reaction",
+        "speed",
+        "versus"
+      ],
+      "popular": false,
+      "featured": false,
       "new": true
     }
   ]
