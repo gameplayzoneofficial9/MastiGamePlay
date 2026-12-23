@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Tug Battle</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;align-items:center;justify-content:center;padding:4px;box-sizing:border-box}
+canvas{border-radius:10px;box-shadow:0 0 0 3px #26325e;touch-action:none}
+</style></head><body>
+<div id="app"><canvas id="c" width="360" height="560" aria-label="Tug Battle two player game"></canvas></div>
+<script>
+(function(){
+var W=360,H=560,c=document.getElementById('c'),x=c.getContext('2d');
+var p=0,state='ready',cd=0,last=0,w1=0,w2=0,t1=0,t2=0,lockT=0,winner=0,flashT=0;
+function fit(){var s=Math.max(260,Math.min(window.innerHeight-12,(window.innerWidth-8)*560/360,860));c.style.height=s+'px';c.style.width=(s*360/560)+'px';}
+window.addEventListener('resize',fit);fit();
+function txt(s,px,py,size,rot,col){x.save();x.translate(px,py);if(rot)x.rotate(Math.PI);x.fillStyle=col||'#fff';x.font='bold '+size+'px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(s,0,0);x.restore();}
+function startCount(){state='count';cd=2.4;p=0;t1=0;t2=0;winner=0;}
+function press(side){
+ if(state==='ready'||state==='over'){if(lockT<=0)startCount();return;}
+ if(state!=='play')return;
+ if(side===1){p+=.035;t1++;}else{p-=.035;t2++;}
+ if(p>=1){p=1;finish(1);}else if(p<=-1){p=-1;finish(2);}}
+function finish(w){state='over';winner=w;if(w===1)w1++;else w2++;lockT=.9;}
+function step(dt){
+ if(lockT>0)lockT-=dt;
+ if(state==='count'){cd-=dt;if(cd<=0){state='play';flashT=.6;}}
+ if(flashT>0)flashT-=dt;}
+function draw(){
+ x.fillStyle='#3a1626';x.fillRect(0,0,W,H/2);x.fillStyle='#14224d';x.fillRect(0,H/2,W,H/2);
+ var my=H/2+p*(H/2-70);
+ x.setLineDash([8,8]);x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;
+ x.beginPath();x.moveTo(0,70);x.lineTo(W,70);x.moveTo(0,H-70);x.lineTo(W,H-70);x.stroke();x.setLineDash([]);
+ x.strokeStyle='#d9b77a';x.lineWidth=9;x.beginPath();x.moveTo(0,my);x.lineTo(W,my);x.stroke();
+ x.fillStyle='#ff4d6d';x.beginPath();x.arc(W/2,my,18,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(W/2,my,7,0,7);x.fill();
+ txt('PLAYER 2 · '+w2+' wins',W/2,26,15,true,'#ff9aae');txt('PLAYER 1 · '+w1+' wins',W/2,H-26,15,false,'#8fb4ff');
+ if(state==='play'){txt('TAP FAST HERE!',W/2,H-110,22,false,'rgba(255,255,255,.55)');txt('TAP FAST HERE!',W/2,110,22,true,'rgba(255,255,255,.55)');
+  txt(String(t1),W-30,H-70,18,false,'#8fb4ff');txt(String(t2),30,70,18,true,'#ff9aae');}
+ if(state==='count'){var n=Math.ceil(cd-.4);txt(n>0?String(n):'GO!',W/2,H/2-60,70,false,'#fff');txt(n>0?String(n):'GO!',W/2,H/2+60,70,true,'#fff');}
+ if(state==='ready'){x.fillStyle='rgba(0,0,0,.65)';x.fillRect(0,0,W,H);
+  txt('TUG BATTLE',W/2,H/2-110,34,true);txt('Tap your side as fast as you can',W/2,H/2-70,17,true);txt('to drag the rope to your edge',W/2,H/2-44,17,true);txt('Tap to start',W/2,H/2-8,20,true,'#ffd23f');
+  txt('TUG BATTLE',W/2,H/2+110,34,false);txt('Tap your side as fast as you can',W/2,H/2+70,17,false);txt('to drag the rope to your edge',W/2,H/2+44,17,false);txt('Tap to start',W/2,H/2+8,20,false,'#ffd23f');}
+ if(state==='over'){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,W,H);
+  txt(winner===2?'YOU WIN! 🏆':'YOU LOSE',W/2,H/2-70,36,true,winner===2?'#37e08a':'#ff9aae');
+  txt(winner===1?'YOU WIN! 🏆':'YOU LOSE',W/2,H/2+70,36,false,winner===1?'#37e08a':'#ff9aae');
+  if(lockT<=0){txt('Tap for a rematch',W/2,H/2-20,18,true,'#ffd23f');txt('Tap for a rematch',W/2,H/2+20,18,false,'#ffd23f');}}}
+function loop(t){var dt=Math.min(.05,(t-last)/1000||0);last=t;step(dt);draw();requestAnimationFrame(loop);}
+function pos(e){var r=c.getBoundingClientRect();return(e.clientY-r.top)/r.height*H;}
+c.addEventListener('pointerdown',function(e){e.preventDefault();press(pos(e)>H/2?1:2);});
+document.addEventListener('keydown',function(e){if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')press(1);else if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')press(2);else if(e.key===' ')press(state==='play'?1:1);});
+requestAnimationFrame(loop);
+})();
+</script></body></html>
