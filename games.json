@@ -243,7 +243,7 @@
       ],
       "popular": true,
       "featured": true,
-      "new": true
+      "new": false
     },
     {
       "id": "cricket",
@@ -263,7 +263,7 @@
       ],
       "popular": true,
       "featured": false,
-      "new": true
+      "new": false
     },
     {
       "id": "hoop",
@@ -282,6 +282,65 @@
       ],
       "popular": false,
       "featured": false,
+      "new": false
+    },
+    {
+      "id": "maze",
+      "title": "Treasure Maze",
+      "category": "Adventure",
+      "thumbnail": "images/maze.jpg",
+      "gameUrl": "games/maze/index.html",
+      "description": "Find the key and escape a new maze on every level.",
+      "instructions": "Swipe to run through the maze (or use the arrow buttons). First find the key, then reach the locked door. Every level brings a bigger maze.",
+      "keywords": [
+        "labyrinth",
+        "key",
+        "escape",
+        "explore",
+        "maze"
+      ],
+      "popular": true,
+      "featured": true,
+      "new": true
+    },
+    {
+      "id": "dungeon",
+      "title": "Dungeon Escape",
+      "category": "Adventure",
+      "thumbnail": "images/dungeon.jpg",
+      "gameUrl": "games/dungeon/index.html",
+      "description": "Sneak past skeletons, grab the key and escape the dungeon.",
+      "instructions": "Swipe or use the arrow buttons to move one step at a time. The skeletons move every time you move. Collect the key, grab coins and reach the door. You have 3 lives.",
+      "keywords": [
+        "dungeon",
+        "skeleton",
+        "key",
+        "coins",
+        "puzzle",
+        "escape"
+      ],
+      "popular": true,
+      "featured": false,
+      "new": true
+    },
+    {
+      "id": "temple",
+      "title": "Lost Temple",
+      "category": "Adventure",
+      "thumbnail": "images/temple.jpg",
+      "gameUrl": "games/temple/index.html",
+      "description": "A choose-your-path adventure to find the golden idol.",
+      "instructions": "Read the story and tap a choice to decide what happens next. Pick up items like the key and the map, watch your health, and try to find all 3 endings.",
+      "keywords": [
+        "story",
+        "text adventure",
+        "choices",
+        "temple",
+        "treasure",
+        "jungle"
+      ],
+      "popular": false,
+      "featured": true,
       "new": true
     }
   ]
