@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Reaction Duel</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;flex-direction:column}
+.half{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;cursor:pointer;transition:background .15s}
+#p2 .in{transform:rotate(180deg)}
+.in{max-width:92%}
+.big{font-size:clamp(1.8rem,9vw,3rem);font-weight:800;line-height:1.15}
+.sub{font-size:1rem;margin-top:8px;opacity:.9}
+#mid{background:#000;padding:8px;text-align:center;font-weight:700;letter-spacing:.04em}
+#app.idle .half{background:#26325e}
+#app.wait .half{background:#8a2c44}
+#app.go .half{background:#1f8f63}
+#app.info .half{background:#2b3470}
+</style></head><body>
+<div id="app" class="idle">
+<div class="half" id="p2" role="button" aria-label="Player 2 tap area"><div class="in"><div class="big" id="b2"></div><div class="sub" id="u2"></div></div></div>
+<div id="mid"><span id="s2">0</span> : <span id="s1">0</span> &nbsp;·&nbsp; first to 3</div>
+<div class="half" id="p1" role="button" aria-label="Player 1 tap area"><div class="in"><div class="big" id="b1"></div><div class="sub" id="u1"></div></div></div>
+</div>
+<script>
+(function(){
+var app=document.getElementById('app'),s1=0,s2=0,state='idle',timer=null,startT=0,lockUntil=0,TARGET=3;
+function $(i){return document.getElementById(i)}
+function set(cls,b,u1,u2){app.className=cls;
+ $('b1').textContent=b[0];$('b2').textContent=b[1];$('u1').textContent=u1||'';$('u2').textContent=u2||'';
+ $('s1').textContent=s1;$('s2').textContent=s2;}
+function showIdle(){set('idle',['REACTION DUEL','REACTION DUEL'],'Wait for GREEN, then tap your half first. Tapping on red loses the round!','Wait for GREEN, then tap your half first. Tapping on red loses the round!');
+ $('u1').textContent+=' Tap to start.';$('u2').textContent+=' Tap to start.';}
+function begin(){state='wait';set('wait',['Wait…','Wait…'],'Do NOT tap yet','Do NOT tap yet');
+ clearTimeout(timer);timer=setTimeout(go,1500+Math.random()*3200);}
+function go(){state='go';startT=performance.now();set('go',['TAP NOW!','TAP NOW!'],'','');}
+function endRound(w,reason,ms){
+ state='roundover';lockUntil=Date.now()+900;if(w===1)s1++;else s2++;
+ var over=s1>=TARGET||s2>=TARGET;
+ var a=[w===1?'You win the round! 🏆':'You lose the round',w===2?'You win the round! 🏆':'You lose the round'];
+ var info=reason+(ms?' ('+ms+' ms)':'');
+ if(over){state='over';a=[w===1?'YOU WIN THE MATCH! 🏆':'YOU LOSE THE MATCH',w===2?'YOU WIN THE MATCH! 🏆':'YOU LOSE THE MATCH'];}
+ set('info',a,info+(over?'':' · tap for next round'),info+(over?'':' · tap for next round'));
+ if(over){setTimeout(function(){$('u1').textContent=info+' · tap to play again';$('u2').textContent=info+' · tap to play again';},900);}}
+function tap(p){
+ var now=Date.now();
+ if(state==='idle'){s1=0;s2=0;begin();return;}
+ if(state==='roundover'){if(now>=lockUntil)begin();return;}
+ if(state==='over'){if(now>=lockUntil){s1=0;s2=0;begin();}return;}
+ if(state==='wait'){clearTimeout(timer);endRound(p===1?2:1,'False start by Player '+p,0);return;}
+ if(state==='go'){endRound(p,'Player '+p+' was faster',Math.round(performance.now()-startT));}}
+$('p1').addEventListener('pointerdown',function(e){e.preventDefault();tap(1);});
+$('p2').addEventListener('pointerdown',function(e){e.preventDefault();tap(2);});
+document.addEventListener('keydown',function(e){if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')tap(1);else if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')tap(2);});
+showIdle();
+})();
+</script></body></html>
