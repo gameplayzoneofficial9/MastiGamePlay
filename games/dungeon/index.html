@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Dungeon Escape</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px;box-sizing:border-box}
+#hud{display:flex;gap:14px;font-weight:700;flex-wrap:wrap;justify-content:center;font-size:.95rem}
+#msg{min-height:1.2em;font-weight:700;color:#ffd23f;font-size:.9rem}
+canvas{background:#10172e;border-radius:10px;box-shadow:0 0 0 3px #26325e;touch-action:none}
+#pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,44px);gap:5px}
+#pad button{border:0;border-radius:12px;background:#26325e;color:#fff;font-size:1.3rem;touch-action:manipulation}
+#pad button:active{background:#7c5cff}
+#pad .u{grid-column:2}#pad .l{grid-column:1;grid-row:2}#pad .d{grid-column:2;grid-row:2}#pad .r{grid-column:3;grid-row:2}
+</style></head><body>
+<div id="app"><div id="hud"><span>Level: <b id="lv">1</b></span><span id="hp">❤️❤️❤️</span><span>Score: <b id="sc">0</b></span><span>Best: <b id="bs">0</b></span></div>
+<div id="msg" role="status">Find the 🔑, then reach the 🚪. Avoid 💀!</div>
+<canvas id="c" width="360" height="440" aria-label="Dungeon"></canvas>
+<div id="pad"><button class="u" data-d="0" aria-label="Up">▲</button><button class="l" data-d="3" aria-label="Left">◀</button><button class="d" data-d="2" aria-label="Down">▼</button><button class="r" data-d="1" aria-label="Right">▶</button></div></div>
+<script>
+(function(){
+var COLS=9,ROWS=11,T=40,W=360,H=440,c=document.getElementById('c'),x=c.getContext('2d');
+var DX=[0,1,0,-1],DY=[-1,0,1,0];
+var wall,hero,key,door,coins,foes,hasKey,lives=3,level=1,score=0,state='ready',best=0,flash=0;
+try{best=+localStorage.getItem('gz_dun_best')||0}catch(e){}
+function $(i){return document.getElementById(i)}
+$('bs').textContent=best;
+function fit(){var h=window.innerHeight-($('hud').offsetHeight+$('pad').offsetHeight+$('msg').offsetHeight+34);
+ var s=Math.max(240,Math.min(h,(window.innerWidth-12)*440/360,720));c.style.height=s+'px';c.style.width=(s*360/440)+'px';}
+window.addEventListener('resize',fit);fit();
+function msg(t){$('msg').textContent=t;}
+function hud(){$('lv').textContent=level;$('sc').textContent=score;var h='';for(var i=0;i<3;i++)h+=i<lives?'❤️':'🖤';$('hp').textContent=h;}
+function free(px,py){return px>=0&&py>=0&&px<COLS&&py<ROWS&&!wall[py][px];}
+function reach(sx,sy){var d=[],q=[[sx,sy]],y;for(y=0;y<ROWS;y++)d.push(Array(COLS).fill(-1));d[sy][sx]=0;
+ for(var i=0;i<q.length;i++){var p=q[i];for(var k=0;k<4;k++){var nx=p[0]+DX[k],ny=p[1]+DY[k];if(free(nx,ny)&&d[ny][nx]<0){d[ny][nx]=d[p[1]][p[0]]+1;q.push([nx,ny]);}}}return d;}
+function gen(){
+ var ok=false,tries=0;
+ while(!ok&&tries++<200){
+  wall=[];for(var y=0;y<ROWS;y++){wall.push([]);for(var xx=0;xx<COLS;xx++)wall[y].push(Math.random()<.2);}
+  hero={x:0,y:ROWS-1};door={x:COLS-1,y:0};wall[hero.y][hero.x]=false;wall[door.y][door.x]=false;
+  var d=reach(hero.x,hero.y);
+  if(d[door.y][door.x]<0)continue;
+  var cand=[];for(var yy=0;yy<ROWS;yy++)for(var x2=0;x2<COLS;x2++)if(d[yy][x2]>=7&&!(x2===door.x&&yy===door.y))cand.push({x:x2,y:yy,d:d[yy][x2]});
+  if(!cand.length)continue;
+  key=cand[Math.random()*cand.length|0];
+  var fl=[];for(yy=0;yy<ROWS;yy++)for(x2=0;x2<COLS;x2++)if(d[yy][x2]>=0&&!(x2===key.x&&yy===key.y)&&!(x2===door.x&&yy===door.y))fl.push({x:x2,y:yy,d:d[yy][x2]});
+  coins=[];var pool=fl.filter(function(p){return p.d>0}).slice();
+  for(var i=0;i<5&&pool.length;i++)coins.push(pool.splice(Math.random()*pool.length|0,1)[0]);
+  foes=[];var far=pool.filter(function(p){return p.d>=5}),n=Math.min(5,1+(level/2|0)+1);
+  for(i=0;i<n&&far.length;i++){var f=far.splice(Math.random()*far.length|0,1)[0];foes.push({x:f.x,y:f.y,d:Math.random()*4|0});}
+  ok=true;}
+ hasKey=false;hud();}
+function start(){lives=3;level=1;score=0;state='play';gen();msg('Find the 🔑, then reach the 🚪. Avoid 💀!');draw();}
+function hit(){lives--;flash=1;hero={x:0,y:ROWS-1};hud();
+ if(lives<=0){state='over';if(score>best){best=score;$('bs').textContent=best;try{localStorage.setItem('gz_dun_best',best)}catch(e){}}msg('Game over! Tap to try again.');}
+ else msg('💀 Caught! Back to the start.');}
+function foeStep(){
+ foes.forEach(function(f){var opts=[],k;
+  var nx=f.x+DX[f.d],ny=f.y+DY[f.d];
+  if(free(nx,ny)&&!foes.some(function(o){return o!==f&&o.x===nx&&o.y===ny})&&Math.random()>.12){f.x=nx;f.y=ny;return;}
+  for(k=0;k<4;k++){var ax=f.x+DX[k],ay=f.y+DY[k];if(free(ax,ay)&&!foes.some(function(o){return o!==f&&o.x===ax&&o.y===ay}))opts.push(k);}
+  if(opts.length){f.d=opts[Math.random()*opts.length|0];f.x+=DX[f.d];f.y+=DY[f.d];}});}
+function move(d){
+ if(state!=='play'){start();return;}
+ var nx=hero.x+DX[d],ny=hero.y+DY[d];if(!free(nx,ny))return;
+ hero.x=nx;hero.y=ny;
+ if(foes.some(function(f){return f.x===nx&&f.y===ny})){hit();draw();return;}
+ for(var i=0;i<coins.length;i++)if(coins[i].x===nx&&coins[i].y===ny){coins.splice(i,1);score+=10;hud();break;}
+ if(!hasKey&&nx===key.x&&ny===key.y){hasKey=true;msg('🔑 Got the key! Run to the door.');}
+ if(nx===door.x&&ny===door.y){
+  if(hasKey){score+=50;level++;hud();msg('🎉 Level '+(level-1)+' cleared!');gen();draw();return;}
+  else msg('🔒 Locked! Find the key first.');}
+ foeStep();
+ if(foes.some(function(f){return f.x===hero.x&&f.y===hero.y}))hit();
+ draw();}
+function draw(){
+ var i,j;x.fillStyle='#10172e';x.fillRect(0,0,W,H);
+ for(j=0;j<ROWS;j++)for(i=0;i<COLS;i++){
+  if(wall[j][i]){x.fillStyle='#5a4a6a';x.fillRect(i*T,j*T,T,T);x.fillStyle='#6d5b80';x.fillRect(i*T+2,j*T+2,T-4,T/2-3);x.fillRect(i*T+2,j*T+T/2+1,T-4,T/2-3);}
+  else{x.fillStyle=(i+j)%2?'#1b2147':'#20264f';x.fillRect(i*T,j*T,T,T);}}
+ x.textAlign='center';x.textBaseline='middle';x.font='26px system-ui';
+ function at(e,p){x.fillText(e,p.x*T+T/2,p.y*T+T/2+2);}
+ at(hasKey?'🚪':'🔒',door);if(!hasKey)at('🔑',key);coins.forEach(function(p){at('🪙',p)});
+ foes.forEach(function(f){at('💀',f)});
+ at(flash>0?'😵':'🧙',hero);flash=0;
+ if(state!=='play'){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.font='bold 32px system-ui';
+  x.fillText(state==='over'?'Game Over':'Dungeon Escape',W/2,170);x.font='17px system-ui';
+  if(state==='over')x.fillText('Score: '+score+' · Level '+level,W/2,205);
+  x.fillText('Swipe or use the arrows to move',W/2,240);x.fillText('Enemies move when you move',W/2,265);
+  x.fillText(state==='over'?'Tap to play again':'Tap to start',W/2,300);}}
+var sx,sy;
+c.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;e.preventDefault();},{passive:false});
+c.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
+c.addEventListener('touchend',function(e){var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<18){if(state!=='play')start();return;}
+ move(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0));e.preventDefault();},{passive:false});
+c.addEventListener('mousedown',function(){if(state!=='play')start();});
+Array.prototype.forEach.call(document.querySelectorAll('#pad button'),function(b){b.addEventListener('pointerdown',function(e){e.preventDefault();move(+b.dataset.d);});});
+document.addEventListener('keydown',function(e){var k={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3,W:0,D:1,S:2,A:3}[e.key];
+ if(k!==undefined){e.preventDefault();move(k);}else if(e.key===' '||e.key==='Enter'){if(state!=='play')start();}});
+gen();draw();
+})();
+</script></body></html>
