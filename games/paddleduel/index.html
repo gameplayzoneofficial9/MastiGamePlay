@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Paddle Duel</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;align-items:center;justify-content:center;padding:4px;box-sizing:border-box}
+canvas{border-radius:10px;box-shadow:0 0 0 3px #26325e;touch-action:none}
+</style></head><body>
+<div id="app"><canvas id="c" width="360" height="560" aria-label="Paddle Duel two player game"></canvas></div>
+<script>
+(function(){
+var W=360,H=560,PW=72,PH=10,Y1=H-40,Y2=40,R=7,WIN=5,c=document.getElementById('c'),x=c.getContext('2d');
+var p1=W/2,p2=W/2,b={x:W/2,y:H/2,vx:0,vy:0},s1=0,s2=0,state='ready',pause=0,last=0,winner=0,lockT=0,ptr={},keys={};
+function fit(){var s=Math.max(260,Math.min(window.innerHeight-12,(window.innerWidth-8)*560/360,860));c.style.height=s+'px';c.style.width=(s*360/560)+'px';}
+window.addEventListener('resize',fit);fit();
+function clamp(v,a,b2){return Math.max(a,Math.min(b2,v));}
+function txt(s,px,py,size,rot,col){x.save();x.translate(px,py);if(rot)x.rotate(Math.PI);x.fillStyle=col||'#fff';x.font='bold '+size+'px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(s,0,0);x.restore();}
+function serve(){b.x=W/2;b.y=H/2;var d=Math.random()<.5?1:-1,a=(Math.random()-.5)*.9;b.vx=300*Math.sin(a);b.vy=d*300*Math.cos(a);pause=.9;}
+function start(){s1=0;s2=0;winner=0;p1=p2=W/2;state='play';serve();}
+function score(w){if(w===1)s1++;else s2++;
+ if(s1>=WIN||s2>=WIN){state='over';winner=s1>=WIN?1:2;lockT=.9;b.vx=b.vy=0;}else serve();}
+function step(dt){
+ if(lockT>0)lockT-=dt;
+ if(keys.ArrowLeft)p1-=420*dt;if(keys.ArrowRight)p1+=420*dt;if(keys.a||keys.A)p2-=420*dt;if(keys.d||keys.D)p2+=420*dt;
+ p1=clamp(p1,PW/2,W-PW/2);p2=clamp(p2,PW/2,W-PW/2);
+ if(state!=='play')return;
+ if(pause>0){pause-=dt;return;}
+ b.x+=b.vx*dt;b.y+=b.vy*dt;
+ if(b.x<R){b.x=R;b.vx=Math.abs(b.vx);}if(b.x>W-R){b.x=W-R;b.vx=-Math.abs(b.vx);}
+ if(b.vy>0&&b.y+R>=Y1-PH/2&&b.y-R<=Y1+PH/2&&Math.abs(b.x-p1)<=PW/2+R){
+  var rel=clamp((b.x-p1)/(PW/2),-1,1),sp=Math.min(760,Math.hypot(b.vx,b.vy)*1.06),a=rel*1.0;b.vx=sp*Math.sin(a);b.vy=-sp*Math.cos(a);b.y=Y1-PH/2-R;}
+ if(b.vy<0&&b.y-R<=Y2+PH/2&&b.y+R>=Y2-PH/2&&Math.abs(b.x-p2)<=PW/2+R){
+  var rel2=clamp((b.x-p2)/(PW/2),-1,1),sp2=Math.min(760,Math.hypot(b.vx,b.vy)*1.06),a2=rel2*1.0;b.vx=sp2*Math.sin(a2);b.vy=sp2*Math.cos(a2);b.y=Y2+PH/2+R;}
+ if(b.y>H+12)score(2);else if(b.y<-12)score(1);}
+function draw(){
+ x.fillStyle='#0f1633';x.fillRect(0,0,W,H);
+ x.setLineDash([10,10]);x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=3;x.beginPath();x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();x.setLineDash([]);
+ txt(String(s2),40,H/2-40,56,true,'rgba(255,154,174,.35)');txt(String(s1),W-40,H/2+40,56,false,'rgba(143,180,255,.35)');
+ x.fillStyle='#ff9aae';x.beginPath();x.roundRect?x.roundRect(p2-PW/2,Y2-PH/2,PW,PH,5):x.rect(p2-PW/2,Y2-PH/2,PW,PH);x.fill();
+ x.fillStyle='#8fb4ff';x.beginPath();x.roundRect?x.roundRect(p1-PW/2,Y1-PH/2,PW,PH,5):x.rect(p1-PW/2,Y1-PH/2,PW,PH);x.fill();
+ x.fillStyle='#fff';x.beginPath();x.arc(b.x,b.y,R,0,7);x.fill();
+ if(state==='ready'){x.fillStyle='rgba(0,0,0,.65)';x.fillRect(0,0,W,H);
+  txt('PADDLE DUEL',W/2,H/2-110,32,true);txt('Slide your finger on your half',W/2,H/2-70,16,true);txt('to move your paddle. First to '+WIN+' wins!',W/2,H/2-46,16,true);txt('Tap to start',W/2,H/2-10,20,true,'#ffd23f');
+  txt('PADDLE DUEL',W/2,H/2+110,32,false);txt('Slide your finger on your half',W/2,H/2+70,16,false);txt('to move your paddle. First to '+WIN+' wins!',W/2,H/2+46,16,false);txt('Tap to start',W/2,H/2+10,20,false,'#ffd23f');}
+ if(state==='over'){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,W,H);
+  txt(winner===2?'YOU WIN! 🏆':'YOU LOSE',W/2,H/2-70,34,true,winner===2?'#37e08a':'#ff9aae');
+  txt(winner===1?'YOU WIN! 🏆':'YOU LOSE',W/2,H/2+70,34,false,winner===1?'#37e08a':'#ff9aae');
+  if(lockT<=0){txt('Tap for a rematch',W/2,H/2-20,18,true,'#ffd23f');txt('Tap for a rematch',W/2,H/2+20,18,false,'#ffd23f');}}}
+function loop(t){var dt=Math.min(.033,(t-last)/1000||0);last=t;step(dt);draw();requestAnimationFrame(loop);}
+function pos(e){var r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
+c.addEventListener('pointerdown',function(e){e.preventDefault();var q=pos(e);
+ if(state!=='play'){if(lockT<=0)start();return;}
+ try{c.setPointerCapture(e.pointerId);}catch(er){}
+ var pl=q.y>H/2?1:2;ptr[e.pointerId]=pl;if(pl===1)p1=q.x;else p2=q.x;});
+c.addEventListener('pointermove',function(e){e.preventDefault();var pl=ptr[e.pointerId];if(!pl)return;var q=pos(e);if(pl===1)p1=q.x;else p2=q.x;});
+function up(e){delete ptr[e.pointerId];}
+c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+document.addEventListener('keydown',function(e){keys[e.key]=true;if(e.key===' '||e.key==='Enter'){if(state!=='play'&&lockT<=0)start();}if(e.key.indexOf('Arrow')===0)e.preventDefault();});
+document.addEventListener('keyup',function(e){keys[e.key]=false;});
+serve();pause=0;b.vx=b.vy=0;requestAnimationFrame(loop);
+})();
+</script></body></html>
