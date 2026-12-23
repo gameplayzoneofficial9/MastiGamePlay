@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Treasure Maze</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;box-sizing:border-box}
+#hud{display:flex;gap:16px;font-weight:700;flex-wrap:wrap;justify-content:center}
+canvas{background:#10172e;border-radius:10px;box-shadow:0 0 0 3px #26325e;touch-action:none}
+#msg{min-height:1.3em;font-weight:700;color:#ffd23f;font-size:.95rem}
+#pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,46px);gap:5px}
+#pad button{border:0;border-radius:12px;background:#26325e;color:#fff;font-size:1.3rem;touch-action:manipulation}
+#pad button:active{background:#7c5cff}
+#pad .u{grid-column:2}#pad .l{grid-column:1;grid-row:2}#pad .d{grid-column:2;grid-row:2}#pad .r{grid-column:3;grid-row:2}
+</style></head><body>
+<div id="app"><div id="hud"><span>Level: <b id="lv">1</b></span><span>Time: <b id="tm">0</b>s</span><span>Best level: <b id="bs">1</b></span></div>
+<div id="msg" role="status">Swipe to move. Find the 🔑, then reach the 🚪</div>
+<canvas id="c" width="360" height="360" aria-label="Maze"></canvas>
+<div id="pad"><button class="u" data-d="0" aria-label="Up">▲</button><button class="l" data-d="3" aria-label="Left">◀</button><button class="d" data-d="2" aria-label="Down">▼</button><button class="r" data-d="1" aria-label="Right">▶</button></div></div>
+<script>
+(function(){
+var S=360,c=document.getElementById('c'),x=c.getContext('2d');
+var DX=[0,1,0,-1],DY=[-1,0,1,0],B=[1,2,4,8],OPP=[2,3,0,1];
+var N,cells,px,py,key,door,hasKey,level=1,best=1,t0=0,tid=null,slider=null,lock=false;
+try{best=+localStorage.getItem('gz_maze_best')||1}catch(e){}
+document.getElementById('bs').textContent=best;
+function $(i){return document.getElementById(i)}
+function msg(t){$('msg').textContent=t;}
+function fit(){var h=window.innerHeight-(document.getElementById('hud').offsetHeight+document.getElementById('pad').offsetHeight+document.getElementById('msg').offsetHeight+34);
+ var s=Math.max(220,Math.min(h,window.innerWidth-12,520));c.style.width=c.style.height=s+'px';}
+window.addEventListener('resize',fit);fit();
+function bfs(sx,sy){var d=[],q=[[sx,sy]],i,y;for(y=0;y<N;y++)d.push(Array(N).fill(-1));d[sy][sx]=0;
+ for(i=0;i<q.length;i++){var p=q[i];for(var k=0;k<4;k++)if(cells[p[1]][p[0]]&B[k]){var nx=p[0]+DX[k],ny=p[1]+DY[k];if(d[ny][nx]<0){d[ny][nx]=d[p[1]][p[0]]+1;q.push([nx,ny]);}}}
+ var far=q[q.length-1];return{d:d,far:{x:far[0],y:far[1]}};}
+function gen(){
+ N=Math.min(15,6+level);cells=[];var vis=[],y,xx;
+ for(y=0;y<N;y++){cells.push(Array(N).fill(0));vis.push(Array(N).fill(false));}
+ var st=[[0,0]];vis[0][0]=true;
+ while(st.length){var p=st[st.length-1],nb=[];
+  for(var k=0;k<4;k++){var nx=p[0]+DX[k],ny=p[1]+DY[k];if(nx>=0&&ny>=0&&nx<N&&ny<N&&!vis[ny][nx])nb.push(k);}
+  if(!nb.length){st.pop();continue;}
+  var d=nb[Math.random()*nb.length|0],qx=p[0]+DX[d],qy=p[1]+DY[d];
+  cells[p[1]][p[0]]|=B[d];cells[qy][qx]|=B[OPP[d]];vis[qy][qx]=true;st.push([qx,qy]);}
+ px=0;py=0;hasKey=false;
+ key=bfs(0,0).far;door=bfs(key.x,key.y).far;
+ if(door.x===0&&door.y===0){door={x:N-1,y:N-1};}
+ $('lv').textContent=level;}
+function arrive(){
+ if(!hasKey&&px===key.x&&py===key.y){hasKey=true;msg('🔑 Key found! Now find the door.');}
+ if(px===door.x&&py===door.y){
+  if(hasKey){lock=true;stop();clearInterval(tid);tid=null;msg('🎉 Level '+level+' complete!');
+   if(level+1>best){best=level+1;$('bs').textContent=best;try{localStorage.setItem('gz_maze_best',best)}catch(e){}}
+   setTimeout(function(){level++;gen();lock=false;msg('Level '+level+': find the 🔑');draw();},900);return true;}
+  else msg('🔒 The door is locked. Find the key first!');}
+ return false;}
+function begin(){if(!tid){t0=Date.now();tid=setInterval(function(){$('tm').textContent=(Date.now()-t0)/1000|0},500);}}
+function step(d){if(lock||!(cells[py][px]&B[d]))return false;begin();px+=DX[d];py+=DY[d];var done=arrive();draw();return done?'done':true;}
+function stop(){if(slider){clearInterval(slider);slider=null;}}
+function slide(d){stop();if(lock)return;var r=step(d);if(r!==true)return;var cur=d;
+ slider=setInterval(function(){
+  if((px===key.x&&py===key.y&&hasKey&&false)){stop();return;}
+  var op=[];for(var k=0;k<4;k++)if(k!==OPP[cur]&&(cells[py][px]&B[k]))op.push(k);
+  if(op.length!==1||(px===door.x&&py===door.y)||(!hasKey&&px===key.x&&py===key.y)){stop();return;}
+  cur=op[0];var r2=step(cur);if(r2!==true)stop();},55);}
+function draw(){
+ x.fillStyle='#10172e';x.fillRect(0,0,S,S);var cs=S/N,i,j;
+ x.fillStyle='rgba(255,210,63,.12)';x.fillRect(door.x*cs,door.y*cs,cs,cs);
+ x.strokeStyle='#9aa1cf';x.lineWidth=3;x.lineCap='round';x.beginPath();
+ for(j=0;j<N;j++)for(i=0;i<N;i++){var v=cells[j][i],x0=i*cs,y0=j*cs;
+  if(!(v&1)){x.moveTo(x0,y0);x.lineTo(x0+cs,y0);}
+  if(!(v&2)){x.moveTo(x0+cs,y0);x.lineTo(x0+cs,y0+cs);}
+  if(!(v&4)){x.moveTo(x0,y0+cs);x.lineTo(x0+cs,y0+cs);}
+  if(!(v&8)){x.moveTo(x0,y0);x.lineTo(x0,y0+cs);}}
+ x.stroke();
+ x.textAlign='center';x.textBaseline='middle';x.font=Math.floor(cs*.62)+'px system-ui';
+ x.fillText(hasKey?'🚪':'🔒',door.x*cs+cs/2,door.y*cs+cs/2);
+ if(!hasKey)x.fillText('🔑',key.x*cs+cs/2,key.y*cs+cs/2);
+ x.fillStyle='#ffd23f';x.beginPath();x.arc(px*cs+cs/2,py*cs+cs/2,cs*.27,0,7);x.fill();
+ x.fillStyle='#10172e';x.beginPath();x.arc(px*cs+cs/2-cs*.08,py*cs+cs/2-cs*.05,cs*.04,0,7);x.arc(px*cs+cs/2+cs*.08,py*cs+cs/2-cs*.05,cs*.04,0,7);x.fill();}
+var sx,sy;
+c.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;e.preventDefault();},{passive:false});
+c.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
+c.addEventListener('touchend',function(e){var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
+ slide(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0));e.preventDefault();},{passive:false});
+Array.prototype.forEach.call(document.querySelectorAll('#pad button'),function(b){b.addEventListener('pointerdown',function(e){e.preventDefault();slide(+b.dataset.d);});});
+document.addEventListener('keydown',function(e){var k={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3,W:0,D:1,S:2,A:3}[e.key];if(k===undefined)return;e.preventDefault();stop();step(k);});
+gen();draw();
+})();
+</script></body></html>
