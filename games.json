@@ -361,7 +361,7 @@
       ],
       "popular": true,
       "featured": true,
-      "new": true
+      "new": false
     },
     {
       "id": "paddleduel",
@@ -382,7 +382,7 @@
       ],
       "popular": true,
       "featured": false,
-      "new": true
+      "new": false
     },
     {
       "id": "reactionduel",
@@ -403,6 +403,26 @@
       ],
       "popular": false,
       "featured": false,
+      "new": false
+    },
+    {
+      "id": "blockdrop",
+      "title": "Block Drop",
+      "category": "Puzzle",
+      "thumbnail": "images/blockdrop.jpg",
+      "gameUrl": "games/blockdrop/index.html",
+      "description": "Stack falling blocks and clear full lines.",
+      "instructions": "Swipe left or right to move the falling block, tap to rotate it, drag down to speed up, and flick down for an instant drop. You can also use the buttons below the board. Fill a whole row to clear it. The game ends when the blocks reach the top.",
+      "keywords": [
+        "blocks",
+        "falling blocks",
+        "stack",
+        "lines",
+        "brain",
+        "classic"
+      ],
+      "popular": true,
+      "featured": true,
       "new": true
     }
   ]
