@@ -423,6 +423,28 @@
       ],
       "popular": true,
       "featured": true,
+      "new": false
+    },
+    {
+      "id": "highwayrush",
+      "title": "Highway Rush",
+      "category": "Racing",
+      "thumbnail": "images/highwayrush.jpg",
+      "gameUrl": "games/highwayrush/index.html",
+      "description": "Dodge traffic, collect coins and race as far as you can.",
+      "instructions": "Drag your finger on the screen, or use the left and right buttons, to steer your car. On a computer use the arrow keys or WASD. Avoid the other cars and collect the coins. The longer you survive, the faster the traffic gets.",
+      "keywords": [
+        "car",
+        "cars",
+        "driving",
+        "highway",
+        "traffic",
+        "coins",
+        "speed",
+        "racing game"
+      ],
+      "popular": true,
+      "featured": false,
       "new": true
     }
   ]
