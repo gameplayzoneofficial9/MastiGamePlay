@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -61,33 +61,33 @@
 
   <div class="game-wrapper">
     <div class="hud">
-      <div>स्कोर: <span id="scoreEl">0</span></div>
-      <div>स्पीड: <span id="speedEl">60</span> km/h</div>
-      <div>बेस्ट: <span id="highScoreEl">0</span></div>
+      <div>Score: <span id="scoreEl">0</span></div>
+      <div>Speed: <span id="speedEl">60</span> km/h</div>
+      <div>Best: <span id="highScoreEl">0</span></div>
     </div>
 
     <div class="canvas-container">
       <canvas id="gameCanvas" width="400" height="600"></canvas>
 
       <div id="overlay" class="overlay">
-        <h1 id="overlayTitle">🏎️ हाईवे रेसिंग</h1>
+        <h1 id="overlayTitle">🏎️ Highway Rush</h1>
         <p id="overlayDesc">
-          सामने से आने वाली कारों से बचें और सिक्के (Coins) इकट्ठा करें!<br>
-          <strong>कंट्रोल:</strong> स्क्रीन पर उँगली घुमाएँ, या नीचे के बटन / Arrow Keys / A D
+          Dodge the traffic and collect the coins!<br>
+          <strong>Controls:</strong> drag on the screen, use the buttons below, or Arrow Keys / A D
         </p>
-        <button id="startBtn" class="btn">खेल शुरू करें</button>
+        <button id="startBtn" class="btn">Start Game</button>
       </div>
     </div>
 
     <div class="touch-controls">
-      <button class="touch-btn" id="leftBtn" aria-label="बाएँ">⬅️</button>
-      <button class="touch-btn" id="rightBtn" aria-label="दाएँ">➡️</button>
+      <button class="touch-btn" id="leftBtn" aria-label="Left">⬅️</button>
+      <button class="touch-btn" id="rightBtn" aria-label="Right">➡️</button>
     </div>
-    <div class="hint">उँगली घुमाएँ, बटन या कीबोर्ड (Arrow / WASD) इस्तेमाल करें</div>
+    <div class="hint">Drag your finger, use the buttons, or use the keyboard (Arrow / WASD)</div>
   </div>
 
   <script>
-    // पुराने मोबाइल ब्राउज़र के लिए roundRect का विकल्प
+
     if (!CanvasRenderingContext2D.prototype.roundRect) {
       CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
         r = Math.min(r || 0, w / 2, h / 2);
@@ -111,7 +111,6 @@
     const overlayDesc = document.getElementById("overlayDesc");
     const startBtn = document.getElementById("startBtn");
 
-    // साउंड जनरेटर (Web Audio API - बिना किसी बाहरी फाइल के)
     let audioCtx = null;
     function playSound(type) {
       try {
@@ -141,7 +140,6 @@
       } catch (e) {}
     }
 
-    // रोड और लेन की सेटिंग्स
     const roadMargin = 40;
     const roadWidth = canvas.width - roadMargin * 2; // 320px
     const laneCount = 4;
@@ -157,7 +155,6 @@
     let baseSpeed = 5;
     let roadOffset = 0;
 
-    // खिलाड़ी की कार
     const player = {
       width: 44,
       height: 82,
@@ -172,7 +169,6 @@
     let coins = [];
     const enemyColors = ["#1e90ff", "#2ed573", "#ffa502", "#a55eea", "#eccc68", "#70a1ff"];
 
-    // कीबोर्ड और टच स्टेट
     const keys = { left: false, right: false, up: false, down: false };
 
     document.addEventListener("keydown", (e) => {
@@ -190,7 +186,6 @@
       if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") keys.down = false;
     });
 
-    // मोबाइल टच कंट्रोल्स
     const leftBtn = document.getElementById("leftBtn");
     const rightBtn = document.getElementById("rightBtn");
 
@@ -203,7 +198,6 @@
     bindTouch(leftBtn, "left");
     bindTouch(rightBtn, "right");
 
-    // स्क्रीन पर उँगली घुमाकर कार चलाना
     let dragLast = null;
     canvas.addEventListener("pointerdown", (e) => {
       e.preventDefault();
@@ -222,47 +216,40 @@
     canvas.addEventListener("pointerup", endDrag);
     canvas.addEventListener("pointercancel", endDrag);
 
-    // कार ड्रॉ करने का फ़ंक्शन
     function drawCar(x, y, w, h, color, isPlayer = false) {
       ctx.save();
 
-      // परछाई (Shadow)
       ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
       ctx.beginPath();
       ctx.roundRect(x + 4, y + 6, w, h, 10);
       ctx.fill();
 
-      // पहिये (Wheels)
       ctx.fillStyle = "#111";
       ctx.fillRect(x - 3, y + 10, 5, 16);
       ctx.fillRect(x + w - 2, y + 10, 5, 16);
       ctx.fillRect(x - 3, y + h - 26, 5, 16);
       ctx.fillRect(x + w - 2, y + h - 26, 5, 16);
 
-      // कार की मुख्य बॉडी
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, 10);
       ctx.fill();
 
-      // कार की छत और शीशा (Windshield)
       ctx.fillStyle = "#1e272e";
       ctx.beginPath();
       ctx.roundRect(x + 6, y + 18, w - 12, h - 38, 6);
       ctx.fill();
 
-      // छत का रंग
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.roundRect(x + 8, y + 32, w - 16, h - 58, 4);
       ctx.fill();
 
-      // हेडलाइट्स
       ctx.fillStyle = isPlayer ? "#fff200" : "#ffcccc";
       if (isPlayer) {
         ctx.fillRect(x + 6, y + 2, 8, 4);
         ctx.fillRect(x + w - 14, y + 2, 8, 4);
-        // टेललाइट्स
+
         ctx.fillStyle = "#ff0000";
         ctx.fillRect(x + 6, y + h - 4, 8, 4);
         ctx.fillRect(x + w - 14, y + h - 4, 8, 4);
@@ -275,14 +262,12 @@
       ctx.restore();
     }
 
-    // सड़क ड्रॉ करने का फ़ंक्शन
     function drawRoad() {
-      // घास (दोनों किनारे)
+
       ctx.fillStyle = "#218c53";
       ctx.fillRect(0, 0, roadMargin, canvas.height);
       ctx.fillRect(canvas.width - roadMargin, 0, roadMargin, canvas.height);
 
-      // सड़क की सफेद-लाल बॉर्डर पट्टी (Curb)
       const stripeHeight = 30;
       for (let y = -stripeHeight + (roadOffset % (stripeHeight * 2)); y < canvas.height; y += stripeHeight) {
         const isRed = Math.floor((y - roadOffset) / stripeHeight) % 2 === 0;
@@ -291,11 +276,9 @@
         ctx.fillRect(canvas.width - roadMargin, y, 6, stripeHeight);
       }
 
-      // मुख्य डामर रोड
       ctx.fillStyle = "#353b48";
       ctx.fillRect(roadMargin, 0, roadWidth, canvas.height);
 
-      // लेन की डॉटेड सफेद लाइनें
       ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
       ctx.lineWidth = 4;
       ctx.setLineDash([28, 28]);
@@ -311,7 +294,6 @@
       ctx.setLineDash([]);
     }
 
-    // नई कार और सिक्के स्पॉन करना
     function spawnObjects() {
       const minGap = 150;
       const canSpawn = enemies.every((e) => e.y > minGap);
@@ -331,7 +313,6 @@
         });
       }
 
-      // सिक्का (Coin) स्पॉन करें
       if (Math.random() < 0.015) {
         const lane = Math.floor(Math.random() * laneCount);
         const coinX = roadMargin + lane * laneWidth + laneWidth / 2;
@@ -344,7 +325,6 @@
       }
     }
 
-    // टक्कर की जांच (Collision Detection)
     function checkCollision(a, b) {
       const pad = 6;
       return (
@@ -355,7 +335,6 @@
       );
     }
 
-    // गेम अपडेट और लूप
     function update() {
       if (!gameRunning) return;
 
@@ -367,7 +346,6 @@
       if (keys.up) player.y -= player.speedY;
       if (keys.down) player.y += player.speedY;
 
-      // सड़क की सीमाओं के अंदर रखना
       if (player.x < roadMargin + 4) player.x = roadMargin + 4;
       if (player.x + player.width > canvas.width - roadMargin - 4) {
         player.x = canvas.width - roadMargin - player.width - 4;
@@ -382,7 +360,6 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       drawRoad();
 
-      // सिक्कों को अपडेट और ड्रॉ करें
       for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
         c.y += baseSpeed;
@@ -414,7 +391,6 @@
         if (c.y > canvas.height + 30) coins.splice(i, 1);
       }
 
-      // दुश्मन कारों को अपडेट और ड्रॉ करें
       for (let i = enemies.length - 1; i >= 0; i--) {
         const e = enemies[i];
         e.y += e.speed;
@@ -467,15 +443,14 @@
       playSound("crash");
       cancelAnimationFrame(animationId);
 
-      overlayTitle.textContent = "💥 एक्सीडेंट हो गया!";
-      overlayDesc.innerHTML = `आपका स्कोर: <strong style="color:#ffd700; font-size:20px;">${Math.floor(score)}</strong><br>बेस्ट स्कोर: ${highScore}`;
-      startBtn.textContent = "फिर से खेलें";
+      overlayTitle.textContent = "💥 Crash!";
+      overlayDesc.innerHTML = `Your score: <strong style="color:#ffd700; font-size:20px;">${Math.floor(score)}</strong><br>Best score: ${highScore}`;
+      startBtn.textContent = "Play Again";
       overlay.classList.remove("hidden");
     }
 
     startBtn.addEventListener("click", startGame);
 
-    // शुरुआती रोड बैकग्राउंड ड्रॉ करें
     drawRoad();
     drawCar(player.x, player.y, player.width, player.height, player.color, true);
   </script>
