@@ -445,6 +445,31 @@
       ],
       "popular": true,
       "featured": false,
+      "new": false
+    },
+    {
+      "id": "realityloan",
+      "title": "The Reality Loan",
+      "category": [
+        "Puzzle",
+        "Adventure"
+      ],
+      "thumbnail": "images/realityloan.jpg",
+      "gameUrl": "games/realityloan/index.html",
+      "description": "A 100-level puzzle platformer: borrow superpowers, then survive the payback curse.",
+      "instructions": "Move with the arrow buttons (or A/D) and jump with the up button (or W/Space). Tap the three loan buttons (or keys 1, 2, 3) to borrow a power. Each loan helps you first and then turns into a curse, so use the curse to smash cracked floors and drones. Reach the golden portal on all 100 levels. Press the globe button to switch between English and Hindi.",
+      "keywords": [
+        "platformer",
+        "puzzle platformer",
+        "100 levels",
+        "superpower",
+        "loan",
+        "hindi",
+        "jump",
+        "portal"
+      ],
+      "popular": true,
+      "featured": true,
       "new": true
     }
   ]
