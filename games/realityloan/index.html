@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>The Reality Loan</title>
+<meta name="description" content="The Reality Loan: a 100-level puzzle platformer. Borrow superpowers, then survive the payback curse. Free to play in your browser.">
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0;
+    padding: 8px;
+    background: #05070e;
+    color: #e2e8f0;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .game-shell {
+    width: 100%;
+    max-width: 820px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .title-wrap { display: flex; flex-direction: column; }
+  .title {
+    font-size: 1.08rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, #38bdf8, #c084fc, #facc15);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .chapter-tag { font-size: 0.74rem; color: #94a3b8; font-weight: 600; }
+
+  .top-bar-right {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  @media (min-width: 640px) {
+    .top-bar-right { width: auto; }
+  }
+
+  .stats-pills {
+    display: flex;
+    gap: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .btn-group { display: flex; gap: 5px; align-items: center; }
+  .ui-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    padding: 5px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .ui-btn:hover { background: #334155; }
+  .ui-btn:active { transform: scale(0.96); }
+  .ui-btn.gold { border-color: #facc15; color: #facc15; background: rgba(250, 204, 21, 0.1); }
+
+  .hint-bar {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    text-align: center;
+    line-height: 1.35;
+  }
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid #334155;
+    box-shadow: 0 0 30px rgba(56, 189, 248, 0.15);
+    background: #0b1120;
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* Fullscreen Overlays */
+  .screen-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 17, 0.92);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow-y: auto;
+    z-index: 40;
+  }
+  .screen-overlay.active { display: flex; }
+  .overlay-card {
+    background: #0f172a;
+    border: 2px solid #334155;
+    border-radius: 16px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 480px;
+    margin: auto;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 12px 45px rgba(0, 0, 0, 0.75);
+  }
+  .menu-logo {
+    font-size: clamp(1.4rem, 5vw, 2rem);
+    font-weight: 900;
+    line-height: 1.25;
+    background: linear-gradient(90deg, #38bdf8, #c084fc, #facc15);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .menu-sub {
+    font-size: 0.88rem;
+    color: #94a3b8;
+    margin-bottom: 18px;
+    line-height: 1.5;
+  }
+  .menu-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+  .big-btn {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    border: none;
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 0.96rem;
+    font-weight: 800;
+    cursor: pointer;
+    width: 100%;
+    box-shadow: 0 4px 15px rgba(2, 132, 199, 0.35);
+  }
+  .big-btn:hover { filter: brightness(1.1); }
+  .big-btn.sec {
+    background: #1e293b;
+    border: 1px solid #475569;
+    box-shadow: none;
+    font-weight: 600;
+  }
+  .rules-box {
+    background: #090d1a;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 14px;
+    width: 100%;
+    text-align: left;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: #cbd5e1;
+    margin-bottom: 16px;
+  }
+
+  /* Controls */
+  .controls-wrap { display: flex; flex-direction: column; gap: 7px; }
+  .loans-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .loan-btn {
+    background: #1e293b;
+    border: 2px solid #334155;
+    color: #f8fafc;
+    padding: 8px 5px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.1s, border-color 0.2s;
+  }
+  .loan-btn:active { transform: scale(0.97); }
+  .loan-btn .l-name { font-weight: 700; font-size: 0.82rem; display: block; }
+  .loan-btn .l-sub { font-size: 0.68rem; color: #94a3b8; display: block; margin-top: 2px; line-height: 1.25; }
+  .loan-btn.benefit { border-color: #22c55e; background: rgba(34, 197, 94, 0.18); }
+  .loan-btn.payback { border-color: #ef4444; background: rgba(239, 68, 68, 0.22); animation: pulse 0.5s infinite alternate; }
+  @keyframes pulse { from { box-shadow: 0 0 4px #ef4444; } to { box-shadow: 0 0 14px #ef4444; } }
+
+  .move-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .move-group { display: flex; gap: 8px; }
+  .touch-btn {
+    background: #1e293b;
+    border: 1px solid #475569;
+    color: #f8fafc;
+    padding: 12px 22px;
+    border-radius: 10px;
+    font-size: 1.05rem;
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .touch-btn:active { background: #38bdf8; color: #05070e; }
+  .kbd-info { text-align: center; font-size: 0.74rem; color: #64748b; }
+
+  /* Hide mobile D-pad on desktop mouse screens for cleaner look */
+  @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+    .move-row { display: none; }
+  }
+  @media (max-width: 639px) {
+    .kbd-info { display: none; }
+  }
+
+  /* Level Select Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 12, 0.94);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 50;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: #111827;
+    border: 2px solid #334155;
+    border-radius: 14px;
+    max-width: 680px;
+    width: 100%;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+    gap: 8px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .lvl-cell {
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #94a3b8;
+    padding: 9px 4px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+    text-align: center;
+  }
+  .lvl-cell.done { border-color: #22c55e; color: #4ade80; background: rgba(34,197,94,0.12); }
+  .lvl-cell.current { border-color: #38bdf8; color: #fff; background: #0284c7; }
+  .lvl-cell.locked { opacity: 0.45; cursor: not-allowed; }
+  .lvl-cell.boss { border-color: #facc15; color: #facc15; }
+</style>
+</head>
+<body>
+
+<div class="game-shell">
+  <div class="header">
+    <div class="title-wrap">
+      <div class="title" id="uiTitle">⏳ THE REALITY LOAN</div>
+      <div class="chapter-tag" id="chapterDisplay">Chapter 1</div>
+    </div>
+    <div class="top-bar-right">
+      <div class="stats-pills">
+        <span id="levelDisplay">Level: 1/100</span>
+        <span>|</span>
+        <span id="deathDisplay">Deaths: 0</span>
+      </div>
+      <div class="btn-group">
+        <button class="ui-btn" onclick="togglePause()">⏸️</button>
+        <button class="ui-btn" onclick="openLevelModal()">📋 1-100</button>
+        <button class="ui-btn" id="langBtn" onclick="toggleLang()">🌐 हिंदी</button>
+        <button class="ui-btn" id="soundBtn" onclick="toggleSound()">🔊</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-bar" id="hintBar">...</div>
+
+  <div class="canvas-wrap">
+    <canvas id="gameCanvas" width="800" height="450"></canvas>
+  </div>
+
+  <div class="controls-wrap">
+    <div class="loans-row">
+      <button class="loan-btn" id="btnLoan1" onclick="triggerLoan(1)">
+        <span class="l-name" id="nameLoan1">1️⃣ Gravity Loan</span>
+        <span class="l-sub" id="subLoan1">Buff: Super Jump<br>Debt: 3x Heavy</span>
+      </button>
+      <button class="loan-btn" id="btnLoan2" onclick="triggerLoan(2)">
+        <span class="l-name" id="nameLoan2">2️⃣ Ghost Loan</span>
+        <span class="l-sub" id="subLoan2">Buff: Phase Walls<br>Debt: Magnet+Mines</span>
+      </button>
+      <button class="loan-btn" id="btnLoan3" onclick="triggerLoan(3)">
+        <span class="l-name" id="nameLoan3">3️⃣ Time Loan</span>
+        <span class="l-sub" id="subLoan3">Buff: Freeze Time<br>Debt: Collector</span>
+      </button>
+    </div>
+
+    <div class="move-row">
+      <div class="move-group">
+        <button class="touch-btn" id="tLeft">◀</button>
+        <button class="touch-btn" id="tRight">▶</button>
+      </div>
+      <button class="ui-btn gold" onclick="resetLevel(false)">🔄 (R)</button>
+      <button class="touch-btn" id="tJump" style="flex:1; max-width:170px;">▲</button>
+    </div>
+    <div class="kbd-info" id="kbdInfo">Controls: A/D or Arrows (Move) | W/Space (Jump) | 1, 2, 3 (Take Loans) | R (Restart) | Esc (Pause)</div>
+  </div>
+</div>
+
+<!-- START MENU OVERLAY -->
+<div class="screen-overlay active" id="startOverlay">
+  <div class="overlay-card">
+    <div class="menu-logo" id="menuLogo">⏳ THE REALITY LOAN</div>
+    <div class="menu-sub" id="menuSub">Borrow superpowers from your future physics—but every loan turns into a violent Payback Curse seconds later! Weaponize your curses across 100 levels.</div>
+    <div class="menu-btns">
+      <button class="big-btn" id="btnPlayStart" onclick="startGame()">▶ PLAY GAME</button>
+      <button class="big-btn sec" id="btnLevelsStart" onclick="openLevelModal()">📋 ALL 100 LEVELS</button>
+      <button class="big-btn sec" id="btnHowTo" onclick="showHowTo(true)">❓ HOW TO PLAY</button>
+      <button class="big-btn sec" id="btnLangStart" onclick="toggleLang()">🌐 Language: English (हिंदी में बदलें)</button>
+    </div>
+  </div>
+</div>
+
+<!-- HOW TO PLAY OVERLAY -->
+<div class="screen-overlay" id="howToOverlay">
+  <div class="overlay-card">
+    <div class="menu-logo" style="font-size:1.45rem;" id="howTitle">❓ HOW TO PLAY</div>
+    <div class="rules-box" id="howBody"></div>
+    <button class="big-btn" id="btnHowBack" onclick="showHowTo(false)">◀ BACK</button>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div class="screen-overlay" id="pauseOverlay">
+  <div class="overlay-card">
+    <div class="menu-logo" style="font-size:1.55rem; margin-bottom:16px;" id="pauseTitle">⏸️ GAME PAUSED</div>
+    <div class="menu-btns">
+      <button class="big-btn" id="btnResume" onclick="togglePause()">▶ RESUME</button>
+      <button class="big-btn sec" id="btnRestartPause" onclick="resetLevel(false); togglePause();">🔄 RESTART LEVEL</button>
+      <button class="big-btn sec" id="btnMainMenu" onclick="goMainMenu()">🏠 MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- 100 LEVELS MODAL -->
+<div class="modal-overlay" id="levelModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <strong style="font-size:1.05rem;" id="modalTitle">🗺️ SELECT LEVEL (1–100)</strong>
+      <div style="display:flex; gap:8px;">
+        <button class="ui-btn gold" id="btnUnlockAll" onclick="unlockAllLevels()">🔓 Unlock All 100</button>
+        <button class="ui-btn" id="btnCloseModal" onclick="closeLevelModal()">✖ Close</button>
+      </div>
+    </div>
+    <div class="level-grid" id="levelGrid"></div>
+  </div>
+</div>
+
+<script>
+// --- Language dictionary (English default + Hindi toggle) ---
+let lang = 'en';
+try { lang = localStorage.getItem('rl100_lang') || 'en'; } catch(e) {}
+
+const TEXT = {
+  en: {
+    uiTitle: '⏳ THE REALITY LOAN',
+    level: 'Level',
+    death: 'Deaths',
+    menuLogo: '⏳ THE REALITY LOAN',
+    menuSub: 'Borrow superpowers from your future physics—but every loan turns into a violent Payback Curse seconds later! Weaponize your curses across 100 handcrafted & procedural levels.',
+    playStart: '▶ PLAY GAME',
+    playContinue: '▶ CONTINUE (Level ',
+    levelsBtn: '📋 ALL 100 LEVELS',
+    howToBtn: '❓ HOW TO PLAY',
+    langStart: '🌐 Language: English (हिंदी में बदलें)',
+    howTitle: '❓ HOW TO PLAY',
+    howBody: `
+      <b>1️⃣ Anti-Gravity Loan [Key 1]:</b> First 4s = Super High Jump. Next 4s = <b>3x Heavy Gravity</b>—slam down to SMASH <b>yellow cracked floors</b> & drones!<br><br>
+      <b>2️⃣ Ghost-Phase Loan [Key 2]:</b> First 3.5s = Walk straight through <b>Red Laser Walls</b> & drones. Next 4s = Drones magnetize toward you & Glitch Mines spawn.<br><br>
+      <b>3️⃣ Time-Freeze Loan [Key 3]:</b> Freeze all enemies for 4s. Next 4.5s = 2.3x Hyper-Speed & the <b>Debt Collector</b> hunts you!<br><br>
+      <b>💡 Pro Tip:</b> Don't fear the Payback Curse—time it to break cracked roofs and crush drones!
+    `,
+    howBack: '◀ BACK',
+    pauseTitle: '⏸️ GAME PAUSED',
+    resume: '▶ RESUME',
+    restart: '🔄 RESTART LEVEL',
+    home: '🏠 MAIN MENU',
+    loan1Name: '1️⃣ Gravity Loan',
+    loan1Sub: 'Buff: Super Jump<br>Debt: 3x Heavy',
+    loan2Name: '2️⃣ Ghost Loan',
+    loan2Sub: 'Buff: Phase Walls<br>Debt: Magnet+Mines',
+    loan3Name: '3️⃣ Time Loan',
+    loan3Sub: 'Buff: Freeze Time<br>Debt: Collector',
+    benefitTag: '✅ Active:',
+    paybackTag: '⚠️ Debt:',
+    kbdInfo: 'Controls: A/D or Arrows (Move) | W/Space (Jump) | 1, 2, 3 (Take Loans) | R (Restart) | Esc (Pause)',
+    modalTitle: '🗺️ SELECT LEVEL (1–100)',
+    unlockAll: '🔓 Unlock All 100',
+    close: '✖ Close',
+    collector: 'COLLECTOR',
+    wonTitle: '🏆 ALL 100 LEVELS CONQUERED!',
+    wonStats: (d, l) => `Total Deaths: ${d} | Total Loans Taken: ${l}`,
+    wonSub: 'Press R to replay or open 📋 Levels',
+    ch1: 'Chapter 1: The Awakening',
+    ch2: 'Chapter 2: Gravity & Glass',
+    ch3: 'Chapter 3: Lava & Energy Gates',
+    ch4: 'Chapter 4: Unstable Chronos',
+    ch5: 'Chapter 5: Paradox Labyrinth',
+    ch100: '👑 GRAND FINALE: LEVEL 100',
+    h1: "Tip: Use '1️⃣ Gravity Loan' to climb up, then wait for '3x Heavy Debt' to smash the yellow roof!",
+    h2: "Tip: Use '2️⃣ Ghost Loan' to phase through Red Laser Walls. Dodge mines during payback!",
+    h3: "Tip: Use '3️⃣ Time Loan' to freeze fast drones! Outrun the Collector and smash the roof!",
+    h4: "Tip: Combine all 3 Loans wisely to reach the Golden Portal!",
+    h100: "FINAL GOAL: Activate all 3 blue Energy Switches to unlock the Omega Gate!",
+    hGen2: "New Zone: Turn your Gravity Payback into a wrecking ball!",
+    hGen3: "Watch out for Lava! Hit any Blue Switch to unlock the Portal Gate.",
+    hGen4: "Alert: Vertical Drones & high speed! Freeze Time when crossing gaps.",
+    hGen5: "Master Zone: Chain all 3 Reality Loans rapidly to survive!"
+  },
+  hi: {
+    uiTitle: '⏳ भविष्य-कर्ज़: 100 लेवल्स',
+    level: 'लेवल',
+    death: 'मौत',
+    menuLogo: '⏳ भविष्य-कर्ज़<br><span style="font-size:0.72em;">(THE REALITY LOAN)</span>',
+    menuSub: "अपने भविष्य से सुपरपावर उधार लें — लेकिन याद रखें, हर उधार कुछ सेकंड बाद 'ब्याज सहित सज़ा' बन जाएगा! सज़ा को हथियार बनाएँ और 100 लेवल्स पार करें।",
+    playStart: '▶ खेलें (PLAY)',
+    playContinue: '▶ आगे खेलें (लेवल ',
+    levelsBtn: '📋 सभी 100 लेवल्स',
+    howToBtn: '❓ नियम (How to Play)',
+    langStart: '🌐 भाषा: हिंदी (Switch to English)',
+    howTitle: '❓ खेलने के नियम',
+    howBody: `
+      <b>1️⃣ उड़ान का कर्ज़ [बटन 1]:</b> पहले 4s आप बहुत ऊँचा कूद सकते हैं। फिर अगले 4s आप <b>3x भारी</b> हो जाते हैं—इसी भारीपन से <b>पीली कच्ची छत</b> और ड्रोन्स तोड़ें!<br><br>
+      <b>2️⃣ भूत का कर्ज़ [बटन 2]:</b> पहले 3.5s आप <b>लाल लेज़र दीवारों</b> और ड्रोन्स के पार निकल सकते हैं। फिर 4s तक ड्रोन्स खिंचते हैं और लाल ग्लिच-माइंस बनती हैं।<br><br>
+      <b>3️⃣ समय-रोक कर्ज़ [बटन 3]:</b> 4s के लिए पूरा समय रुक जाता है। फिर 4.5s समय 2.3x तेज़ चलता है और <b>'वसूली-दूत'</b> आपका पीछा करता है!<br><br>
+      <b>💡 टिप:</b> सज़ा से डरें नहीं—सही टाइमिंग से इसे छतें और ड्रोन्स तोड़ने के काम लाएँ!
+    `,
+    howBack: '◀ वापस जाएँ',
+    pauseTitle: '⏸️ गेम रुका हुआ है',
+    resume: '▶ जारी रखें (Resume)',
+    restart: '🔄 रीस्टार्ट (Restart)',
+    home: '🏠 मुख्य मेनू (Home)',
+    loan1Name: '1️⃣ उड़ान का कर्ज़',
+    loan1Sub: 'फ़ायदा: ऊँची छलांग<br>सज़ा: 3x भारी',
+    loan2Name: '2️⃣ भूत का कर्ज़',
+    loan2Sub: 'फ़ायदा: आर-पार<br>सज़ा: ग्लिच + चुंबक',
+    loan3Name: '3️⃣ समय-रोक कर्ज़',
+    loan3Sub: 'फ़ायदा: समय फ्रीज़<br>सज़ा: वसूली-दूत',
+    benefitTag: '✅ फ़ायदा:',
+    paybackTag: '⚠️ ब्याज:',
+    kbdInfo: 'कीबोर्ड: A/D या तीर (चलें) | W/Space (कूदें) | 1,2,3 (कर्ज़) | R (रीस्टार्ट) | Esc (पॉज़)',
+    modalTitle: '🗺️ सभी 100 लेवल्स चुनें',
+    unlockAll: '🔓 सभी अनलॉक करें',
+    close: '✖ बंद',
+    collector: 'वसूली',
+    wonTitle: '🏆 आपने सभी 100 लेवल्स जीत लिए!',
+    wonStats: (d, l) => `कुल मौतें: ${d} | कुल लिए गए कर्ज़: ${l}`,
+    wonSub: 'फिर से खेलने के लिए R दबाएं या 📋 लेवल्स चुनें',
+    ch1: 'अध्याय 1: शुरुआत',
+    ch2: 'अध्याय 2: गुरुत्व और काँच',
+    ch3: 'अध्याय 3: लावा और ऊर्जा-द्वार',
+    ch4: 'अध्याय 4: अस्थिर समय',
+    ch5: 'अध्याय 5: रियलिटी का चक्रव्यूह',
+    ch100: '👑 महा-अंतिम परीक्षा: लेवल 100',
+    h1: "टिप: '1️⃣ उड़ान' से दीवार पर चढ़ें, फिर पीली कच्ची छत पर '3x भारी सज़ा' से उसे तोड़ें!",
+    h2: "टिप: '2️⃣ भूत का कर्ज़' लेकर लाल लेज़र दीवारों के पार निकलें। सज़ा में माइंस से बचें!",
+    h3: "टिप: '3️⃣ समय-रोक' से ड्रोन्स जमाएँ! फिर वसूली-दूत से बचते हुए छत तोड़ें!",
+    h4: "टिप: तीनों कर्ज़ का सही मेल बैठाकर पोर्टल तक पहुँचें!",
+    h100: "अंतिम लक्ष्य: तीनों नीले 'ऊर्जा-स्विच' दबाकर ओमेगा गेट खोलें!",
+    hGen2: "नया चक्र: सज़ाओं को हथियार बनाकर आगे बढ़ें!",
+    hGen3: "सावधान: लावा से बचें! नीला स्विच दिखे तो गेट खोलने के लिए उसे दबाएँ।",
+    hGen4: "चेतावनी: वर्टिकल ड्रोन्स और तेज़ गति! समय-रोक का इस्तेमाल करें।",
+    hGen5: "मास्टर ज़ोन: तीनों कर्ज़ का तेज़ी से इस्तेमाल करके चक्रव्यूह पार करें!"
+  }
+};
+
+function T(key) { return TEXT[lang][key]; }
+
+function applyLanguageUI() {
+  document.documentElement.lang = lang;
+  document.getElementById('uiTitle').textContent = T('uiTitle');
+  document.getElementById('langBtn').textContent = lang === 'en' ? '🌐 हिंदी' : '🌐 EN';
+  document.getElementById('menuLogo').innerHTML = T('menuLogo');
+  document.getElementById('menuSub').textContent = T('menuSub');
+  document.getElementById('btnPlayStart').textContent = maxUnlocked > 0 ? `${T('playContinue')}${maxUnlocked + 1})` : T('playStart');
+  document.getElementById('btnLevelsStart').textContent = T('levelsBtn');
+  document.getElementById('btnHowTo').textContent = T('howToBtn');
+  document.getElementById('btnLangStart').textContent = T('langStart');
+  document.getElementById('howTitle').textContent = T('howTitle');
+  document.getElementById('howBody').innerHTML = T('howBody');
+  document.getElementById('btnHowBack').textContent = T('howBack');
+  document.getElementById('pauseTitle').textContent = T('pauseTitle');
+  document.getElementById('btnResume').textContent = T('resume');
+  document.getElementById('btnRestartPause').textContent = T('restart');
+  document.getElementById('btnMainMenu').textContent = T('home');
+  document.getElementById('nameLoan1').textContent = T('loan1Name');
+  document.getElementById('nameLoan2').textContent = T('loan2Name');
+  document.getElementById('nameLoan3').textContent = T('loan3Name');
+  document.getElementById('kbdInfo').textContent = T('kbdInfo');
+  document.getElementById('modalTitle').textContent = T('modalTitle');
+  document.getElementById('btnUnlockAll').textContent = T('unlockAll');
+  document.getElementById('btnCloseModal').textContent = T('close');
+  if (activeLevel) {
+    loadLevelMetadataUI();
+    updateLoanUI();
+  }
+}
+
+function toggleLang() {
+  lang = lang === 'en' ? 'hi' : 'en';
+  try { localStorage.setItem('rl100_lang', lang); } catch(e) {}
+  applyLanguageUI();
+}
+
+// --- Web Audio Synthesizer ---
+let soundEnabled = true;
+let audioCtx = null;
+function playTone(freq, type, dur, vol = 0.08, slide = 0) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (slide !== 0) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), audioCtx.currentTime + dur);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundBtn').textContent = soundEnabled ? '🔊' : '🔇';
+}
+
+// --- Save / State ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'won'
+let currentLevel = 0;
+let maxUnlocked = 0;
+let deaths = 0;
+let totalLoans = 0;
+
+try {
+  maxUnlocked = parseInt(localStorage.getItem('rl100_max') || '0', 10);
+  deaths = parseInt(localStorage.getItem('rl100_deaths') || '0', 10);
+  totalLoans = parseInt(localStorage.getItem('rl100_loans') || '0', 10);
+  if (isNaN(maxUnlocked) || maxUnlocked < 0 || maxUnlocked > 99) maxUnlocked = 0;
+} catch (e) {}
+
+function saveProgress() {
+  try {
+    localStorage.setItem('rl100_max', maxUnlocked);
+    localStorage.setItem('rl100_deaths', deaths);
+    localStorage.setItem('rl100_loans', totalLoans);
+  } catch (e) {}
+}
+
+let shakeTime = 0;
+let particles = [];
+let trail = [];
+let glitchMines = [];
+let glitchSpawnTimer = 0;
+let collector = null;
+const keys = { left: false, right: false, jump: false };
+
+const bgStars = Array.from({ length: 36 }, () => ({
+  x: Math.random() * 800,
+  y: Math.random() * 400,
+  r: 1 + Math.random() * 1.8,
+  speed: 8 + Math.random() * 16
+}));
+
+const player = { x: 40, y: 380, w: 24, h: 24, vx: 0, vy: 0, onGround: false, facing: 1 };
+const loans = {
+  1: { state: 'ready', timer: 0, benefitDur: 4.0, paybackDur: 4.0 },
+  2: { state: 'ready', timer: 0, benefitDur: 3.5, paybackDur: 4.0 },
+  3: { state: 'ready', timer: 0, benefitDur: 4.0, paybackDur: 4.5 }
+};
+
+function createRNG(seed) {
+  let s = (seed * 9301 + 49297) % 233280;
+  return function() {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+function getLevelData(idx) {
+  const num = idx + 1;
+
+  if (num === 1) return {
+    chapterKey: 'ch1', hintKey: 'h1',
+    start: { x: 45, y: 380 }, portal: { x: 615, y: 365, r: 22 },
+    blocks: [
+      { x: 0, y: 410, w: 800, h: 40, type: 'solid' },
+      { x: 250, y: 230, w: 30, h: 180, type: 'solid' },
+      { x: 250, y: 230, w: 250, h: 20, type: 'solid' },
+      { x: 500, y: 230, w: 20, h: 180, type: 'solid' },
+      { x: 520, y: 230, w: 40, h: 20, type: 'solid' },
+      { x: 560, y: 230, w: 120, h: 20, type: 'cracked' },
+      { x: 680, y: 230, w: 50, h: 20, type: 'solid' },
+      { x: 730, y: 60, w: 20, h: 350, type: 'solid' }
+    ],
+    enemies: [], switches: []
+  };
+
+  if (num === 2) return {
+    chapterKey: 'ch1', hintKey: 'h2',
+    start: { x: 45, y: 380 }, portal: { x: 720, y: 365, r: 22 },
+    blocks: [
+      { x: 0, y: 410, w: 800, h: 40, type: 'solid' },
+      { x: 230, y: 0, w: 24, h: 410, type: 'redwall' },
+      { x: 350, y: 340, w: 110, h: 20, type: 'solid' },
+      { x: 560, y: 0, w: 24, h: 410, type: 'redwall' }
+    ],
+    enemies: [
+      { axis: 'x', x: 300, y: 382, w: 24, h: 24, minX: 270, maxX: 520, speed: 120, dir: 1 },
+      { axis: 'x', x: 620, y: 382, w: 24, h: 24, minX: 600, maxX: 765, speed: 140, dir: -1 }
+    ],
+    switches: []
+  };
+
+  if (num === 3) return {
+    chapterKey: 'ch1', hintKey: 'h3',
+    start: { x: 35, y: 380 }, portal: { x: 640, y: 365, r: 22 },
+    blocks: [
+      { x: 0, y: 410, w: 800, h: 40, type: 'solid' },
+      { x: 430, y: 340, w: 80, h: 70, type: 'solid' },
+      { x: 520, y: 200, w: 22, h: 210, type: 'solid' },
+      { x: 542, y: 230, w: 38, h: 20, type: 'solid' },
+      { x: 580, y: 230, w: 130, h: 20, type: 'cracked' },
+      { x: 710, y: 230, w: 50, h: 20, type: 'solid' },
+      { x: 760, y: 60, w: 20, h: 350, type: 'solid' }
+    ],
+    enemies: [
+      { axis: 'x', x: 160, y: 382, w: 24, h: 24, minX: 140, maxX: 400, speed: 250, dir: 1 },
+      { axis: 'x', x: 380, y: 320, w: 24, h: 24, minX: 140, maxX: 400, speed: 220, dir: -1 },
+      { axis: 'x', x: 600, y: 382, w: 24, h: 24, minX: 550, maxX: 730, speed: 120, dir: 1 }
+    ],
+    switches: []
+  };
+
+  if (num === 4) return {
+    chapterKey: 'ch1', hintKey: 'h4',
+    start: { x: 35, y: 380 }, portal: { x: 700, y: 365, r: 22 },
+    blocks: [
+      { x: 0, y: 410, w: 800, h: 40, type: 'solid' },
+      { x: 250, y: 0, w: 22, h: 410, type: 'redwall' },
+      { x: 410, y: 190, w: 24, h: 220, type: 'solid' },
+      { x: 434, y: 190, w: 146, h: 20, type: 'solid' },
+      { x: 580, y: 0, w: 22, h: 410, type: 'redwall' },
+      { x: 602, y: 240, w: 30, h: 20, type: 'solid' },
+      { x: 632, y: 240, w: 120, h: 20, type: 'cracked' },
+      { x: 752, y: 240, w: 28, h: 20, type: 'solid' },
+      { x: 780, y: 0, w: 20, h: 410, type: 'solid' }
+    ],
+    enemies: [
+      { axis: 'x', x: 120, y: 382, w: 24, h: 24, minX: 90, maxX: 220, speed: 210, dir: 1 },
+      { axis: 'x', x: 310, y: 382, w: 24, h: 24, minX: 280, maxX: 380, speed: 190, dir: -1 },
+      { axis: 'x', x: 630, y: 382, w: 24, h: 24, minX: 610, maxX: 750, speed: 230, dir: 1 }
+    ],
+    switches: []
+  };
+
+  if (num === 100) return {
+    chapterKey: 'ch100', hintKey: 'h100',
+    start: { x: 25, y: 380 }, portal: { x: 755, y: 365, r: 22 },
+    blocks: [
+      { x: 0, y: 410, w: 800, h: 40, type: 'solid' },
+      { x: 115, y: 404, w: 95, h: 10, type: 'lava' },
+      { x: 125, y: 342, w: 75, h: 16, type: 'solid' },
+      { x: 125, y: 220, w: 75, h: 16, type: 'solid' },
+      { x: 320, y: 210, w: 20, h: 200, type: 'redwall' },
+      { x: 440, y: 210, w: 20, h: 200, type: 'redwall' },
+      { x: 320, y: 210, w: 140, h: 20, type: 'solid' },
+      { x: 530, y: 210, w: 20, h: 200, type: 'solid' },
+      { x: 550, y: 210, w: 100, h: 20, type: 'cracked' },
+      { x: 650, y: 0, w: 20, h: 325, type: 'solid' },
+      { x: 700, y: 0, w: 20, h: 290, type: 'solid' },
+      { x: 700, y: 290, w: 20, h: 120, type: 'gate' },
+      { x: 782, y: 0, w: 18, h: 410, type: 'solid' }
+    ],
+    enemies: [
+      { axis: 'x', x: 220, y: 382, w: 24, h: 24, minX: 215, maxX: 305, speed: 180, dir: 1 },
+      { axis: 'x', x: 465, y: 382, w: 24, h: 24, minX: 465, maxX: 520, speed: 170, dir: -1 },
+      { axis: 'y', x: 675, y: 180, w: 22, h: 22, minY: 110, maxY: 380, speed: 210, dir: 1 },
+      { axis: 'x', x: 345, y: 182, w: 24, h: 24, minX: 325, maxX: 435, speed: 220, dir: 1 }
+    ],
+    switches: [
+      { x: 162, y: 196, r: 12, pressed: false },
+      { x: 390, y: 382, r: 12, pressed: false },
+      { x: 600, y: 382, r: 12, pressed: false }
+    ]
+  };
+
+  const rng = createRNG(num * 71 + 13);
+  const blocks = [{ x: 0, y: 410, w: 800, h: 40, type: 'solid' }];
+  const enemies = [];
+  const switches = [];
+
+  let chapterKey = 'ch2', hintKey = 'hGen2';
+  if (num >= 21 && num <= 40) { chapterKey = 'ch3'; hintKey = 'hGen3'; }
+  else if (num >= 41 && num <= 70) { chapterKey = 'ch4'; hintKey = 'hGen4'; }
+  else if (num >= 71) { chapterKey = 'ch5'; hintKey = 'hGen5'; }
+
+  const zoneCount = num <= 30 ? 2 : 3;
+  const zones = zoneCount === 2
+    ? [{ x: 120, w: 260 }, { x: 410, w: 260 }]
+    : [{ x: 120, w: 170 }, { x: 315, w: 170 }, { x: 510, w: 170 }];
+
+  const pool = ['wall_high', 'laser_wall', 'cracked_drop', 'speed_gauntlet'];
+  if (num >= 21) pool.push('lava_pit');
+
+  const hasGate = num >= 21 && (rng() < 0.48 || num % 10 === 0);
+  let switchPlaced = false;
+  const baseSpeed = Math.min(330, 130 + num * 2.1);
+
+  zones.forEach((z, zIdx) => {
+    let type = pool[Math.floor(rng() * pool.length)];
+    if (zIdx > 0 && type === 'cracked_drop' && rng() < 0.4) type = 'laser_wall';
+    const zx = z.x, zw = z.w;
+
+    if (type === 'wall_high') {
+      const h = 155 + Math.floor(rng() * 65);
+      const wx = zx + Math.floor(zw * 0.45);
+      blocks.push({ x: wx, y: 410 - h, w: 24, h: h, type: 'solid' });
+      if (rng() < 0.65) blocks.push({ x: zx + 12, y: 342, w: 52, h: 16, type: 'solid' });
+      if (hasGate && !switchPlaced) {
+        blocks.push({ x: wx - 16, y: 410 - h - 18, w: 56, h: 18, type: 'solid' });
+        switches.push({ x: wx + 12, y: 410 - h - 38, r: 12, pressed: false });
+        switchPlaced = true;
+      }
+      if (rng() < 0.65) {
+        enemies.push({ axis: 'x', x: zx + 20, y: 382, w: 24, h: 24, minX: zx, maxX: wx - 2, speed: baseSpeed * (0.8 + rng() * 0.3), dir: 1 });
+      }
+    } else if (type === 'laser_wall') {
+      const lx = zx + Math.floor(zw * 0.48);
+      blocks.push({ x: lx, y: 0, w: 22, h: 410, type: 'redwall' });
+      if (rng() < 0.7) blocks.push({ x: zx + 12, y: 340, w: 55, h: 16, type: 'solid' });
+      if (hasGate && !switchPlaced && zIdx === 0) {
+        switches.push({ x: zx + 35, y: blocks[blocks.length - 1].type === 'solid' ? 318 : 382, r: 12, pressed: false });
+        switchPlaced = true;
+      }
+      if (rng() < 0.75) {
+        enemies.push({ axis: 'x', x: zx + zw - 40, y: 382, w: 24, h: 24, minX: zx + 5, maxX: zx + zw - 5, speed: baseSpeed * (0.85 + rng() * 0.35), dir: -1 });
+      }
+    } else if (type === 'cracked_drop') {
+      const leftWallX = zx + 10;
+      const crackW = zw >= 200 ? 130 : 96;
+      const rightWallX = leftWallX + 22 + crackW;
+      blocks.push({ x: leftWallX, y: 215, w: 22, h: 195, type: 'solid' });
+      blocks.push({ x: leftWallX + 22, y: 215, w: crackW, h: 20, type: 'cracked' });
+      blocks.push({ x: rightWallX, y: 0, w: 22, h: 325, type: 'solid' });
+      if (hasGate && !switchPlaced) {
+        switches.push({ x: leftWallX + 22 + crackW / 2, y: 382, r: 12, pressed: false });
+        switchPlaced = true;
+      }
+      if (num >= 35 && rng() < 0.5) {
+        enemies.push({ axis: 'x', x: leftWallX + 35, y: 382, w: 24, h: 24, minX: leftWallX + 26, maxX: rightWallX + 10, speed: baseSpeed * 0.7, dir: 1 });
+      }
+    } else if (type === 'lava_pit') {
+      const lavaW = zw - 24;
+      blocks.push({ x: zx + 12, y: 404, w: lavaW, h: 10, type: 'lava' });
+      blocks.push({ x: zx + 18, y: 344, w: 54, h: 16, type: 'solid' });
+      blocks.push({ x: zx + zw - 72, y: 312, w: 54, h: 16, type: 'solid' });
+      if (zw >= 200) blocks.push({ x: zx + zw / 2 - 25, y: 286, w: 50, h: 16, type: 'solid' });
+      if (hasGate && !switchPlaced) {
+        switches.push({ x: zx + zw - 45, y: 290, r: 12, pressed: false });
+        switchPlaced = true;
+      }
+      if (num >= 41 && rng() < 0.65) {
+        enemies.push({ axis: 'y', x: zx + zw / 2 - 11, y: 180, w: 22, h: 22, minY: 120, maxY: 365, speed: baseSpeed * 0.75, dir: 1 });
+      }
+    } else {
+      const platX = zx + Math.floor(zw * 0.3);
+      blocks.push({ x: platX, y: 340, w: 72, h: 16, type: 'solid' });
+      if (hasGate && !switchPlaced) {
+        switches.push({ x: platX + 36, y: 318, r: 12, pressed: false });
+        switchPlaced = true;
+      }
+      enemies.push({ axis: 'x', x: zx + 20, y: 382, w: 24, h: 24, minX: zx, maxX: zx + zw, speed: baseSpeed * (1.0 + rng() * 0.3), dir: 1 });
+      if (num >= 41 && rng() < 0.7) {
+        enemies.push({ axis: 'y', x: zx + Math.floor(zw * 0.75), y: 200, w: 22, h: 22, minY: 130, maxY: 380, speed: baseSpeed * 0.85, dir: -1 });
+      }
+    }
+  });
+
+  if (hasGate && switchPlaced) {
+    blocks.push({ x: 695, y: 0, w: 20, h: 270, type: 'solid' });
+    blocks.push({ x: 695, y: 270, w: 20, h: 140, type: 'gate' });
+    blocks.push({ x: 785, y: 0, w: 15, h: 410, type: 'solid' });
+  } else if (num >= 12 && rng() < 0.28) {
+    blocks.push({ x: 695, y: 0, w: 20, h: 410, type: 'redwall' });
+  }
+
+  return {
+    chapterKey, hintKey,
+    start: { x: 35, y: 380 },
+    portal: { x: 745, y: 365, r: 22 },
+    blocks, enemies, switches
+  };
+}
+
+let activeLevel = null;
+let activeBlocks = [];
+let activeEnemies = [];
+let activeSwitches = [];
+
+function loadLevelMetadataUI() {
+  document.getElementById('levelDisplay').textContent = `${T('level')}: ${currentLevel + 1}/100`;
+  document.getElementById('chapterDisplay').textContent = T(activeLevel.chapterKey);
+  document.getElementById('deathDisplay').textContent = `${T('death')}: ${deaths}`;
+  document.getElementById('hintBar').textContent = T(activeLevel.hintKey);
+}
+
+function loadLevel(idx) {
+  currentLevel = idx;
+  if (idx > maxUnlocked) {
+    maxUnlocked = idx;
+    saveProgress();
+  }
+  activeLevel = getLevelData(idx);
+  player.x = activeLevel.start.x;
+  player.y = activeLevel.start.y;
+  player.vx = 0; player.vy = 0; player.onGround = false; player.facing = 1;
+
+  activeBlocks = activeLevel.blocks.map(b => ({ ...b, broken: false, open: false }));
+  activeEnemies = activeLevel.enemies.map(e => ({ ...e, dead: false }));
+  activeSwitches = activeLevel.switches.map(s => ({ ...s }));
+
+  for (let k in loans) { loans[k].state = 'ready'; loans[k].timer = 0; }
+  glitchMines = [];
+  particles = [];
+  trail = [];
+  collector = null;
+  glitchSpawnTimer = 0;
+  shakeTime = 0;
+
+  loadLevelMetadataUI();
+  updateLoanUI();
+}
+
+function resetLevel(died = false) {
+  if (died) {
+    deaths++;
+    saveProgress();
+    playTone(180, 'sawtooth', 0.25, 0.1, -120);
+    spawnParticles(player.x + 12, player.y + 12, '#ef4444', 20);
+  }
+  loadLevel(currentLevel);
+}
+
+function triggerLoan(id) {
+  if (gameState !== 'playing') return;
+  const l = loans[id];
+  if (l.state === 'ready') {
+    l.state = 'benefit';
+    l.timer = l.benefitDur;
+    totalLoans++;
+    saveProgress();
+    playTone(id === 1 ? 520 : id === 2 ? 420 : 340, 'sine', 0.18, 0.08, 160);
+    spawnParticles(player.x + 12, player.y + 12, '#38bdf8', 12);
+    updateLoanUI();
+  }
+}
+
+function startGame() {
+  document.getElementById('startOverlay').classList.remove('active');
+  document.getElementById('howToOverlay').classList.remove('active');
+  document.getElementById('pauseOverlay').classList.remove('active');
+  gameState = 'playing';
+  loadLevel(currentLevel);
+  playTone(440, 'triangle', 0.15, 0.08, 220);
+}
+
+function goMainMenu() {
+  gameState = 'menu';
+  document.getElementById('pauseOverlay').classList.remove('active');
+  document.getElementById('startOverlay').classList.add('active');
+  applyLanguageUI();
+}
+
+function showHowTo(show) {
+  document.getElementById('startOverlay').classList.toggle('active', !show);
+  document.getElementById('howToOverlay').classList.toggle('active', show);
+}
+
+function togglePause() {
+  if (gameState === 'playing') {
+    gameState = 'paused';
+    document.getElementById('pauseOverlay').classList.add('active');
+  } else if (gameState === 'paused') {
+    gameState = 'playing';
+    document.getElementById('pauseOverlay').classList.remove('active');
+  }
+}
+
+function spawnParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 260,
+      vy: (Math.random() - 0.5) * 260,
+      life: 0.35 + Math.random() * 0.4,
+      color, size: 3 + Math.random() * 4
+    });
+  }
+}
+
+function rectsOverlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function updateLoanUI() {
+  for (let id = 1; id <= 3; id++) {
+    const l = loans[id];
+    const btn = document.getElementById(`btnLoan${id}`);
+    const sub = document.getElementById(`subLoan${id}`);
+    btn.classList.remove('benefit', 'payback');
+
+    if (l.state === 'ready') {
+      sub.innerHTML = T(`loan${id}Sub`);
+    } else if (l.state === 'benefit') {
+      btn.classList.add('benefit');
+      sub.textContent = `${T('benefitTag')} ${l.timer.toFixed(1)}s`;
+    } else if (l.state === 'payback') {
+      btn.classList.add('payback');
+      sub.textContent = `${T('paybackTag')} ${l.timer.toFixed(1)}s`;
+    }
+  }
+}
+
+function update(dt) {
+  for (let st of bgStars) {
+    st.x -= st.speed * dt;
+    if (st.x < 0) st.x = 800;
+  }
+
+  if (gameState !== 'playing') return;
+  if (shakeTime > 0) shakeTime -= dt;
+
+  for (let id = 1; id <= 3; id++) {
+    const l = loans[id];
+    if (l.state === 'benefit') {
+      l.timer -= dt;
+      if (l.timer <= 0) {
+        l.state = 'payback';
+        l.timer = l.paybackDur;
+        playTone(150, 'triangle', 0.2, 0.08, -40);
+        if (id == 3) collector = { x: player.x < 400 ? 760 : 20, y: 40, r: 15, speed: 112 };
+      }
+    } else if (l.state === 'payback') {
+      l.timer -= dt;
+      if (l.timer <= 0) {
+        l.state = 'ready';
+        l.timer = 0;
+        if (id == 3) collector = null;
+      }
+    }
+  }
+  updateLoanUI();
+
+  if (loans[2].state !== 'benefit') {
+    for (let b of activeBlocks) {
+      if (b.type === 'redwall' && rectsOverlap(player, b)) { resetLevel(true); return; }
+    }
+  }
+
+  if (loans[2].state === 'payback') {
+    glitchSpawnTimer += dt;
+    if (glitchSpawnTimer >= 0.95) {
+      glitchSpawnTimer = 0;
+      glitchMines.push({ x: player.x + 4, y: player.y + 4, w: 16, h: 16, armTimer: 0.65, life: 3.2 });
+    }
+  }
+  for (let i = glitchMines.length - 1; i >= 0; i--) {
+    let m = glitchMines[i];
+    m.armTimer -= dt; m.life -= dt;
+    if (m.life <= 0) { glitchMines.splice(i, 1); continue; }
+    if (m.armTimer <= 0 && loans[2].state !== 'benefit' && rectsOverlap(player, m)) {
+      resetLevel(true); return;
+    }
+  }
+
+  let gravity = 1100, jumpVel = -430;
+  if (loans[1].state === 'benefit') { gravity = 460; jumpVel = -540; }
+  else if (loans[1].state === 'payback') { gravity = 2500; jumpVel = -280; }
+
+  const moveSpeed = 240;
+  if (keys.left && !keys.right) { player.vx = -moveSpeed; player.facing = -1; }
+  else if (keys.right && !keys.left) { player.vx = moveSpeed; player.facing = 1; }
+  else player.vx = 0;
+
+  if (keys.jump && player.onGround) {
+    player.vy = jumpVel;
+    player.onGround = false;
+    playTone(300, 'sine', 0.08, 0.05, 140);
+  }
+
+  player.vy += gravity * dt;
+  if (player.vy > 950) player.vy = 950;
+
+  player.x += player.vx * dt;
+  if (player.x < 0) player.x = 0;
+  if (player.x + player.w > canvas.width) player.x = canvas.width - player.w;
+
+  for (let b of activeBlocks) {
+    if (b.broken || b.open) continue;
+    if (b.type === 'redwall' && loans[2].state === 'benefit') continue;
+    if (b.type === 'lava') { if (rectsOverlap(player, b)) { resetLevel(true); return; } continue; }
+    if (rectsOverlap(player, b)) {
+      if (player.vx > 0) player.x = b.x - player.w;
+      else if (player.vx < 0) player.x = b.x + b.w;
+    }
+  }
+
+  const prevVy = player.vy;
+  player.y += player.vy * dt;
+  player.onGround = false;
+
+  for (let b of activeBlocks) {
+    if (b.broken || b.open) continue;
+    if (b.type === 'redwall' && loans[2].state === 'benefit') continue;
+    if (b.type === 'lava') { if (rectsOverlap(player, b)) { resetLevel(true); return; } continue; }
+    if (rectsOverlap(player, b)) {
+      if (player.vy > 0) {
+        if (b.type === 'cracked' && loans[1].state === 'payback' && prevVy > 220) {
+          b.broken = true;
+          shakeTime = 0.25;
+          playTone(110, 'square', 0.22, 0.12, -60);
+          spawnParticles(b.x + b.w / 2, b.y + 10, '#facc15', 22);
+          continue;
+        }
+        player.y = b.y - player.h;
+        player.vy = 0;
+        player.onGround = true;
+      } else if (player.vy < 0) {
+        player.y = b.y + b.h;
+        player.vy = 0;
+      }
+    }
+  }
+
+  trail.push({ x: player.x, y: player.y, life: 0.18 });
+  for (let i = trail.length - 1; i >= 0; i--) {
+    trail[i].life -= dt;
+    if (trail[i].life <= 0) trail.splice(i, 1);
+  }
+
+  for (let s of activeSwitches) {
+    if (!s.pressed && Math.hypot((player.x + 12) - s.x, (player.y + 12) - s.y) < s.r + 14) {
+      s.pressed = true;
+      playTone(660, 'sine', 0.16, 0.09, 220);
+      spawnParticles(s.x, s.y, '#38bdf8', 16);
+      if (activeSwitches.every(sw => sw.pressed)) {
+        for (let b of activeBlocks) {
+          if (b.type === 'gate') {
+            b.open = true;
+            spawnParticles(b.x + 10, b.y + b.h / 2, '#4ade80', 22);
+          }
+        }
+        playTone(880, 'triangle', 0.25, 0.09, 300);
+      }
+    }
+  }
+
+  let worldScale = 1;
+  if (loans[3].state === 'benefit') worldScale = 0;
+  else if (loans[3].state === 'payback') worldScale = 2.35;
+
+  for (let e of activeEnemies) {
+    if (e.dead) continue;
+    let speedMult = worldScale;
+    if (e.axis === 'x') {
+      if (loans[2].state === 'payback' && worldScale > 0) {
+        e.dir = player.x > e.x ? 1 : -1;
+        speedMult *= 1.4;
+      }
+      e.x += e.dir * e.speed * speedMult * dt;
+      if (e.x <= e.minX) { e.x = e.minX; e.dir = 1; }
+      if (e.x + e.w >= e.maxX) { e.x = e.maxX - e.w; e.dir = -1; }
+    } else {
+      if (loans[2].state === 'payback' && worldScale > 0) speedMult *= 1.4;
+      e.y += e.dir * e.speed * speedMult * dt;
+      if (e.y <= e.minY) { e.y = e.minY; e.dir = 1; }
+      if (e.y + e.h >= e.maxY) { e.y = e.maxY - e.h; e.dir = -1; }
+    }
+
+    if (rectsOverlap(player, e)) {
+      if (loans[2].state === 'benefit') {
+        // Safe
+      } else if (loans[1].state === 'payback' && prevVy > 220 && player.y + player.h - prevVy * dt <= e.y + 15) {
+        e.dead = true;
+        player.vy = -220;
+        shakeTime = 0.2;
+        playTone(140, 'square', 0.18, 0.1, -70);
+        spawnParticles(e.x + 12, e.y + 12, '#fb923c', 18);
+      } else {
+        resetLevel(true); return;
+      }
+    }
+  }
+
+  if (collector) {
+    const dx = (player.x + 12) - collector.x;
+    const dy = (player.y + 12) - collector.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    collector.x += (dx / dist) * collector.speed * dt;
+    collector.y += (dy / dist) * collector.speed * dt;
+    if (dist < collector.r + 11) { resetLevel(true); return; }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    let p = particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  const portal = activeLevel.portal;
+  if (Math.hypot((player.x + 12) - portal.x, (player.y + 12) - portal.y) < portal.r + 12) {
+    playTone(523, 'triangle', 0.3, 0.1, 400);
+    if (currentLevel + 1 < 100) {
+      loadLevel(currentLevel + 1);
+    } else {
+      gameState = 'won';
+    }
+  }
+}
+
+function draw() {
+  const now = Date.now();
+  ctx.save();
+  if (shakeTime > 0) ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  grad.addColorStop(0, '#090d1a');
+  grad.addColorStop(1, '#111b33');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+  for (let st of bgStars) {
+    ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  if (loans[3].state === 'benefit') {
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.11)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  } else if (loans[3].state === 'payback') {
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.09)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  for (let gx = 0; gx < canvas.width; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, canvas.height); ctx.stroke(); }
+  for (let gy = 0; gy < canvas.height; gy += 40) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke(); }
+
+  if (!activeLevel) { ctx.restore(); return; }
+
+  const portal = activeLevel.portal;
+  const pulse = Math.sin(now / 180) * 4;
+  ctx.beginPath(); ctx.arc(portal.x, portal.y, portal.r + 4 + pulse, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(250, 204, 21, 0.2)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(portal.x, portal.y, portal.r - 2, 0, Math.PI * 2);
+  ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(portal.x, portal.y, portal.r - 8, 0, Math.PI * 2);
+  ctx.fillStyle = '#facc15'; ctx.fill();
+
+  for (let b of activeBlocks) {
+    if (b.broken || b.open) continue;
+    if (b.type === 'solid') {
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = '#334155'; ctx.fillRect(b.x, b.y, b.w, 4);
+      ctx.strokeStyle = '#475569'; ctx.strokeRect(b.x, b.y, b.w, b.h);
+    } else if (b.type === 'cracked') {
+      ctx.fillStyle = '#ca8a04'; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.moveTo(b.x + 12, b.y); ctx.lineTo(b.x + 26, b.y + 12); ctx.lineTo(b.x + 42, b.y + 20);
+      ctx.moveTo(b.x + b.w / 2, b.y); ctx.lineTo(b.x + b.w / 2 - 10, b.y + 20);
+      ctx.stroke();
+    } else if (b.type === 'redwall') {
+      const ghost = loans[2].state === 'benefit';
+      ctx.fillStyle = ghost ? 'rgba(239, 68, 68, 0.16)' : 'rgba(239, 68, 68, 0.72)';
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      if (!ghost) {
+        ctx.fillStyle = '#fecaca';
+        ctx.fillRect(b.x + b.w / 2 - 2, b.y, 4, b.h);
+      }
+      ctx.strokeStyle = '#fca5a5'; ctx.strokeRect(b.x, b.y, b.w, b.h);
+    } else if (b.type === 'lava') {
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = '#facc15';
+      for (let lx = b.x; lx < b.x + b.w; lx += 12) {
+        const wave = Math.sin(now / 150 + lx) * 2;
+        ctx.fillRect(lx, b.y + wave, 8, 3);
+      }
+    } else if (b.type === 'gate') {
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.4)'; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = '#38bdf8'; ctx.strokeRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = '#fff'; ctx.font = '12px sans-serif';
+      ctx.fillText('🔒', b.x + 2, b.y + b.h / 2 + 4);
+    }
+  }
+
+  for (let s of activeSwitches) {
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r + 3, 0, Math.PI * 2);
+    ctx.fillStyle = s.pressed ? 'rgba(34, 197, 94, 0.25)' : 'rgba(56, 189, 248, 0.25)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r - 1, 0, Math.PI * 2);
+    ctx.fillStyle = s.pressed ? '#22c55e' : '#0ea5e9'; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.stroke();
+  }
+
+  for (let m of glitchMines) {
+    ctx.fillStyle = m.armTimer > 0 ? 'rgba(244, 114, 182, 0.35)' : '#ec4899';
+    ctx.fillRect(m.x, m.y, m.w, m.h);
+    if (m.armTimer <= 0) { ctx.strokeStyle = '#fbcfe8'; ctx.strokeRect(m.x, m.y, m.w, m.h); }
+  }
+
+  for (let e of activeEnemies) {
+    if (e.dead) continue;
+    if (loans[2].state === 'payback') {
+      ctx.strokeStyle = 'rgba(236, 72, 153, 0.5)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(player.x + 12, player.y + 12); ctx.lineTo(e.x + 12, e.y + 12); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    const hover = Math.sin(now / 140 + e.x) * 2;
+    ctx.fillStyle = loans[3].state === 'benefit' ? '#60a5fa' : (e.axis === 'y' ? '#a855f7' : '#f97316');
+    ctx.fillRect(e.x, e.y + hover, e.w, e.h);
+    ctx.strokeStyle = '#fff'; ctx.strokeRect(e.x, e.y + hover, e.w, e.h);
+    ctx.fillStyle = '#05070e';
+    ctx.fillRect(e.x + 5, e.y + 6 + hover, 4, 5);
+    ctx.fillRect(e.x + 14, e.y + 6 + hover, 4, 5);
+  }
+
+  if (collector) {
+    ctx.beginPath();
+    ctx.arc(collector.x, collector.y, collector.r + Math.sin(now / 80) * 4, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(153, 27, 27, 0.85)'; ctx.fill();
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(T('collector'), collector.x, collector.y - 20);
+    ctx.textAlign = 'left';
+  }
+
+  let pColor = '#38bdf8';
+  if (loans[1].state === 'benefit') pColor = '#4ade80';
+  if (loans[1].state === 'payback') pColor = '#eab308';
+  if (loans[2].state === 'payback') pColor = '#f472b6';
+
+  for (let tr of trail) {
+    ctx.fillStyle = pColor;
+    ctx.globalAlpha = tr.life * 1.5;
+    ctx.fillRect(tr.x + 4, tr.y + 4, player.w - 8, player.h - 8);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.save();
+  if (loans[2].state === 'benefit') ctx.globalAlpha = 0.45;
+  ctx.fillStyle = pColor;
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(player.x, player.y, player.w, player.h);
+  const eyeOffset = player.facing > 0 ? 4 : -2;
+  ctx.fillStyle = '#05070e';
+  ctx.fillRect(player.x + 7 + eyeOffset, player.y + 6, 3, 5);
+  ctx.fillRect(player.x + 13 + eyeOffset, player.y + 6, 3, 5);
+  ctx.restore();
+
+  for (let p of particles) { ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size); }
+
+  if (gameState === 'won') {
+    ctx.fillStyle = 'rgba(5, 8, 17, 0.9)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#facc15';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(T('wonTitle'), canvas.width / 2, 175);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '18px sans-serif';
+    ctx.fillText(TEXT[lang].wonStats(deaths, totalLoans), canvas.width / 2, 225);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '15px sans-serif';
+    ctx.fillText(T('wonSub'), canvas.width / 2, 275);
+    ctx.textAlign = 'left';
+  }
+
+  ctx.restore();
+}
+
+function openLevelModal() {
+  const grid = document.getElementById('levelGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 100; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'lvl-cell';
+    const isLocked = i > maxUnlocked;
+    if (i === currentLevel) cell.classList.add('current');
+    else if (!isLocked && i < maxUnlocked) cell.classList.add('done');
+    else if (isLocked) cell.classList.add('locked');
+    if (i === 99) cell.classList.add('boss');
+
+    cell.textContent = isLocked ? `🔒 ${i + 1}` : (i === 99 ? `👑100` : `${i + 1}`);
+    if (!isLocked) {
+      cell.onclick = () => {
+        document.getElementById('startOverlay').classList.remove('active');
+        document.getElementById('pauseOverlay').classList.remove('active');
+        gameState = 'playing';
+        loadLevel(i);
+        closeLevelModal();
+      };
+    }
+    grid.appendChild(cell);
+  }
+  document.getElementById('levelModal').classList.add('open');
+}
+function closeLevelModal() { document.getElementById('levelModal').classList.remove('open'); }
+function unlockAllLevels() { maxUnlocked = 99; saveProgress(); openLevelModal(); }
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (document.getElementById('levelModal').classList.contains('open')) { closeLevelModal(); return; }
+    if (gameState === 'playing' || gameState === 'paused') { togglePause(); return; }
+  }
+  if (e.code === 'Enter') {
+    if (gameState === 'menu') { startGame(); return; }
+    if (gameState === 'paused') { togglePause(); return; }
+  }
+
+  if (gameState === 'playing' && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code)) {
+    e.preventDefault();
+  }
+
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.jump = true;
+  if (e.key === '1') triggerLoan(1);
+  if (e.key === '2') triggerLoan(2);
+  if (e.key === '3') triggerLoan(3);
+
+  if (e.code === 'KeyR') {
+    if (gameState === 'won') { gameState = 'playing'; loadLevel(0); }
+    else if (gameState === 'playing') resetLevel(false);
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.jump = false;
+});
+
+function bindTouch(id, keyName) {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyName] = true; });
+  el.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyName] = false; });
+  el.addEventListener('touchcancel', () => { keys[keyName] = false; });
+  el.addEventListener('mousedown', () => keys[keyName] = true);
+  el.addEventListener('mouseup', () => keys[keyName] = false);
+  el.addEventListener('mouseleave', () => keys[keyName] = false);
+}
+bindTouch('tLeft', 'left');
+bindTouch('tRight', 'right');
+bindTouch('tJump', 'jump');
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loadLevel(maxUnlocked);
+applyLanguageUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
