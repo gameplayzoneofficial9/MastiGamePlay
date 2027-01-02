@@ -470,6 +470,32 @@
       ],
       "popular": true,
       "featured": true,
+      "new": false
+    },
+    {
+      "id": "pawn-of-existence",
+      "title": "Pawn of Existence",
+      "category": [
+        "Puzzle",
+        "Strategy"
+      ],
+      "thumbnail": "images/pawn-of-existence.jpg",
+      "gameUrl": "games/pawn-of-existence/index.html",
+      "description": "A 500-level physics puzzle platformer: pawn the laws of physics to escape. The game is in Hindi.",
+      "instructions": "Move with the arrow buttons (or WASD) and jump with the up button. Tap the six law buttons (or keys 1 to 6) to pawn a law of physics, such as gravity or solid matter, and earn a key. Collect enough keys to open the golden portal. Use the shadow clone to hold down buttons, beat the boss on every 50th level, collect stars to unlock skins, and build your own levels in the editor. The game text is in Hindi.",
+      "keywords": [
+        "platformer",
+        "puzzle",
+        "500 levels",
+        "physics",
+        "boss",
+        "level editor",
+        "hindi",
+        "अस्तित्व की गिरवी",
+        "skins"
+      ],
+      "popular": true,
+      "featured": true,
       "new": true
     }
   ]
