@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pawn of Existence (अस्तित्व की गिरवी)</title>
+<meta name="description" content="Pawn of Existence: a 500-level physics puzzle platformer with boss fights, skins and a level editor. Pawn the laws of physics to escape. Free to play, in Hindi.">
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: #060913; color: #e2e8f0;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh; padding: 6px 8px; overflow-x: hidden;
+  }
+  .topbar {
+    width: 100%; max-width: 640px; display: flex; justify-content: space-between;
+    align-items: center; gap: 6px; margin-bottom: 5px;
+  }
+  .title-wrap h1 { margin: 0; font-size: 1rem; color: #38bdf8; line-height: 1.15; }
+  .title-wrap small { font-size: 0.66rem; color: #94a3b8; display: block; }
+  .top-btns { display: flex; gap: 4px; }
+  .icon-btn {
+    background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+    border-radius: 7px; padding: 5px 8px; font-size: 0.72rem; font-weight: 600; cursor: pointer;
+    white-space: nowrap;
+  }
+  .icon-btn:active { background: #334155; transform: scale(0.96); }
+  .icon-btn.gold { border-color: rgba(250,204,21,0.45); color: #facc15; }
+
+  .hud {
+    width: 100%; max-width: 640px; background: #0f172a; border: 1px solid #1e293b;
+    border-radius: 8px; padding: 5px 9px; margin-bottom: 4px;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .hud-left { min-width: 0; flex: 1; }
+  .hud-title { font-size: 0.78rem; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .hud-desc { font-size: 0.65rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .hud-right { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+  .pill {
+    background: #1e293b; padding: 3px 7px; border-radius: 6px; font-size: 0.73rem; font-weight: 700; white-space: nowrap;
+  }
+  .pill.gold { color: #facc15; border: 1px solid rgba(250, 204, 21, 0.35); background: rgba(250, 204, 21, 0.1); }
+
+  .msg-bar {
+    width: 100%; max-width: 640px; min-height: 18px; font-size: 0.73rem;
+    text-align: center; color: #fb7185; font-weight: 600; margin-bottom: 3px;
+  }
+
+  canvas {
+    width: 100%; max-width: 640px; aspect-ratio: 16 / 9;
+    background: #0b1021; border: 2px solid #1e293b; border-radius: 9px;
+    box-shadow: 0 0 25px rgba(56, 189, 248, 0.1); display: block; touch-action: none;
+  }
+
+  .pawnshop {
+    width: 100%; max-width: 640px; margin-top: 6px;
+    background: #0f172a; border: 1px solid #1e293b; border-radius: 9px; padding: 6px;
+  }
+  .pawn-head {
+    display: flex; justify-content: space-between; font-size: 0.68rem;
+    color: #94a3b8; margin-bottom: 5px; padding: 0 2px;
+  }
+  .laws { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  @media (max-width: 500px) { .laws { grid-template-columns: repeat(2, 1fr); } }
+
+  button.law-btn {
+    background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 7px;
+    padding: 5px 4px; cursor: pointer; text-align: center; font-size: 0.72rem; font-weight: 600;
+  }
+  button.law-btn:active:not(:disabled) { transform: scale(0.97); border-color: #38bdf8; }
+  button.law-btn.pawned {
+    background: #2b1116; border-color: #ef4444; color: #fca5a5;
+    text-decoration: line-through; opacity: 0.82; cursor: not-allowed;
+  }
+  button.law-btn.locked { background: #111827; border-color: #374151; color: #6b7280; cursor: not-allowed; }
+  button.law-btn.prebroken { background: #2e1d0b; border-color: #f59e0b; color: #fcd34d; cursor: not-allowed; }
+  button.law-btn small {
+    display: block; font-size: 0.6rem; color: #94a3b8; margin-top: 1px;
+    font-weight: 400; text-decoration: none !important;
+  }
+
+  /* Gamepad */
+  .gamepad {
+    width: 100%; max-width: 640px; margin-top: 7px;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 2px 4px; touch-action: none; gap: 6px;
+  }
+  .gamepad.hidden { display: none; }
+  .pad-group { display: flex; gap: 6px; align-items: center; }
+  .pad-btn {
+    width: 48px; height: 48px; border-radius: 11px;
+    background: linear-gradient(180deg, #1e293b, #0f172a);
+    border: 1.5px solid #475569; color: #f8fafc;
+    font-size: 1.15rem; font-weight: bold; display: flex;
+    align-items: center; justify-content: center; touch-action: none;
+    box-shadow: 0 3px 0 #020617;
+  }
+  .pad-btn.active { background: #0284c7; border-color: #38bdf8; transform: translateY(2px); }
+  .pad-btn.jump-btn { width: 66px; background: linear-gradient(180deg, #1e3a5f, #0f172a); border-color: #38bdf8; font-size: 0.8rem; }
+  .pad-btn.clone-btn { width: 62px; background: linear-gradient(180deg, #312e81, #0f172a); border-color: #818cf8; font-size: 0.72rem; }
+
+  .hint-footer {
+    width: 100%; max-width: 640px; margin-top: 5px; display: flex;
+    justify-content: space-between; font-size: 0.65rem; color: #64748b;
+  }
+
+  /* Modals */
+  .modal {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92);
+    display: none; align-items: center; justify-content: center; padding: 10px; z-index: 50;
+  }
+  .modal.open { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 580px; max-height: 90vh; background: #0f172a;
+    border: 1px solid #334155; border-radius: 12px; padding: 12px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .modal-head h2 { margin: 0; font-size: 1rem; color: #38bdf8; }
+  .nav-tabs { display: flex; gap: 5px; margin-bottom: 9px; }
+  .nav-tab {
+    flex: 1; background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+    padding: 6px 4px; border-radius: 7px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+  }
+  .nav-tab.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .tab-body { overflow-y: auto; flex: 1; padding-right: 2px; }
+
+  /* 500 Levels Grid */
+  .chap-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+  .tab-btn {
+    flex: 1; min-width: 65px; background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+    padding: 4px; border-radius: 6px; font-size: 0.68rem; cursor: pointer; font-weight: 600;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .lvl-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .lvl-cell {
+    background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 6px;
+    padding: 6px 2px; text-align: center; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+  }
+  .lvl-cell.boss { border-color: #f43f5e; color: #fda4af; }
+  .lvl-cell.done { border-color: #22c55e; color: #86efac; background: #052e16; }
+  .lvl-cell.curr { border-color: #facc15; color: #facc15; background: #2e2305; }
+  .lvl-cell.locked { opacity: 0.4; background: #0b1021; cursor: not-allowed; }
+  .lvl-stars { display: block; font-size: 0.56rem; color: #facc15; margin-top: 1px; }
+
+  /* Skins Shop */
+  .skin-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .skin-card {
+    background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 9px;
+    display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center;
+  }
+  .skin-card.equipped { border-color: #38bdf8; background: #1e3a5f; }
+  .skin-preview { width: 24px; height: 24px; border-radius: 4px; margin-bottom: 2px; }
+
+  /* Level Editor */
+  .ed-tools { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .ed-tool {
+    background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px;
+    padding: 4px 7px; font-size: 0.7rem; cursor: pointer;
+  }
+  .ed-tool.active { background: #0284c7; border-color: #38bdf8; }
+  #edCanvas {
+    width: 100%; aspect-ratio: 16/9; background: #0b1021; border: 1.5px solid #475569;
+    border-radius: 7px; touch-action: none; display: block; margin-bottom: 6px;
+  }
+  .ed-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; font-size: 0.75rem; }
+  .ed-input {
+    flex: 1; min-width: 120px; background: #0b1021; color: #f8fafc;
+    border: 1px solid #334155; border-radius: 6px; padding: 5px 8px; font-size: 0.72rem;
+  }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="title-wrap">
+      <h1>अस्तित्व की गिरवी</h1>
+      <small>500 लेवल्स • Boss • Editor • 6 Laws</small>
+    </div>
+    <div class="top-btns">
+      <button class="icon-btn gold" onclick="openHub('levels')">📜 हब / 500</button>
+      <button class="icon-btn" id="sndBtn" onclick="toggleSound()">🔊</button>
+      <button class="icon-btn" onclick="resetLevel('रीसेट किया गया')">🔄</button>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="hud-left">
+      <span class="hud-title" id="lvlTitle">लेवल 1 / 500</span>
+      <span class="hud-desc" id="lvlDesc">नियम गिरवी रखें और पोर्टल तक जाएँ।</span>
+    </div>
+    <div class="hud-right">
+      <span class="pill" id="timerPill">⏱️ 0s</span>
+      <span class="pill gold" id="keyBadge">🔑 0/1</span>
+    </div>
+  </div>
+
+  <div class="msg-bar" id="msgBar"></div>
+
+  <canvas id="game" width="640" height="360"></canvas>
+
+  <div class="pawnshop">
+    <div class="pawn-head">
+      <span>⚖️ ब्रह्मांड गिरवी दुकान (+1🔑 प्रति नियम)</span>
+      <span id="customBack" style="display:none; color:#facc15; cursor:pointer;" onclick="exitCustomMode()">🛠️ एडिटर पर लौटें</span>
+      <span id="skipWrap" style="color:#38bdf8; cursor:pointer;" onclick="skipLevel()">अगला ⏭️</span>
+    </div>
+    <div class="laws">
+      <button class="law-btn" id="btn-gravity" onclick="pawnLaw('gravity')">
+        1. गुरुत्वाकर्षण
+        <small id="sub-gravity">शून्य-गुरुत्व (तैरें)</small>
+      </button>
+      <button class="law-btn" id="btn-matter" onclick="pawnLaw('matter')">
+        2. ठोस पदार्थ
+        <small id="sub-matter">दीवारों के आर-पार</small>
+      </button>
+      <button class="law-btn" id="btn-sight" onclick="pawnLaw('sight')">
+        3. दृष्टि / रोशनी
+        <small id="sub-sight">अंधेरा + लेज़र बंद</small>
+      </button>
+      <button class="law-btn" id="btn-friction" onclick="pawnLaw('friction')">
+        4. घर्षण (ब्रेक)
+        <small id="sub-friction">बिना रुके फिसलन</small>
+      </button>
+      <button class="law-btn" id="btn-time" onclick="pawnLaw('time')">
+        5. समय प्रवाह
+        <small id="sub-time">रुकने पर समय फ़्रीज़</small>
+      </button>
+      <button class="law-btn" id="btn-wrap" onclick="pawnLaw('wrap')">
+        6. ब्रह्मांड सीमा
+        <small id="sub-wrap">आर-पार स्क्रीन रैप</small>
+      </button>
+    </div>
+  </div>
+
+  <div class="gamepad" id="gamepad">
+    <div class="pad-group">
+      <div class="pad-btn" data-key="ArrowLeft">◀</div>
+      <div class="pad-btn" data-key="ArrowRight">▶</div>
+    </div>
+    <div class="pad-btn clone-btn" onclick="toggleClone()">👥 परछाई</div>
+    <div class="pad-group">
+      <div class="pad-btn" data-key="ArrowDown">▼</div>
+      <div class="pad-btn jump-btn" data-key="ArrowUp">▲ कूदें</div>
+    </div>
+  </div>
+
+  <div class="hint-footer">
+    <span>कीबोर्ड: WASD / 1-6 / C (परछाई) / R</span>
+    <span style="cursor:pointer; color:#94a3b8;" onclick="togglePad()">🎮 पैड दिखाएँ/छिपाएँ</span>
+  </div>
+
+  <!-- Game Hub Modal (500 Levels, Skins, Level Editor) -->
+  <div class="modal" id="hubModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="hubHeading">📜 ब्रह्मांड हब</h2>
+        <button class="icon-btn" onclick="closeHub()">✖ बंद करें</button>
+      </div>
+      <div class="nav-tabs">
+        <button class="nav-tab" id="tab-levels" onclick="switchHub('levels')">📜 500 लेवल्स</button>
+        <button class="nav-tab" id="tab-skins" onclick="switchHub('skins')">🎨 स्किन्स (<span id="starTotal">0</span>⭐)</button>
+        <button class="nav-tab" id="tab-editor" onclick="switchHub('editor')">🛠️ लेवल एडिटर</button>
+      </div>
+
+      <!-- Tab 1: 500 Levels -->
+      <div class="tab-body" id="body-levels">
+        <div class="chap-tabs" id="chapTabs"></div>
+        <div class="lvl-grid" id="lvlGrid"></div>
+        <div style="display:flex; justify-content:space-between; margin-top:8px;">
+          <button class="icon-btn gold" onclick="unlockAll500()">🔓 सभी 500 लेवल खोलें</button>
+          <span style="font-size:0.7rem; color:#94a3b8; align-self:center;">हर 50वाँ लेवल = 👑 बॉस!</span>
+        </div>
+      </div>
+
+      <!-- Tab 2: Skins -->
+      <div class="tab-body" id="body-skins" style="display:none;">
+        <div class="skin-grid" id="skinGrid"></div>
+      </div>
+
+      <!-- Tab 3: Level Editor -->
+      <div class="tab-body" id="body-editor" style="display:none;">
+        <div class="ed-tools" id="edTools"></div>
+        <canvas id="edCanvas" width="640" height="360"></canvas>
+        <div class="ed-row">
+          <span>चाबियाँ:
+            <select id="edKeys" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:4px;padding:2px 5px;">
+              <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option>
+            </select>
+          </span>
+          <button class="icon-btn gold" onclick="playEditedLevel()">▶️ टेस्ट खेलें</button>
+          <button class="icon-btn" onclick="clearEditor()">🗑️ साफ़ करें</button>
+        </div>
+        <div class="ed-row">
+          <input class="ed-input" id="shareInput" placeholder="शेयर कोड यहाँ पेस्ट करें (RP1:...)">
+          <button class="icon-btn" onclick="exportCode()">📤 कोड बनाएँ</button>
+          <button class="icon-btn" onclick="importCode()">📥 लोड करें</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const COLS = 32, ROWS = 18, TILE = 20;
+
+// --- Safe Storage ---
+let maxUnlocked = 1, savedLvl = 1, unlockAllMode = false;
+let levelStars = {}; // { "1": 3, "2": 2 ... }
+let activeSkin = 'cyan';
+try {
+  maxUnlocked = Math.max(1, parseInt(localStorage.getItem('rp_max2') || '1', 10) || 1);
+  savedLvl = Math.min(500, Math.max(1, parseInt(localStorage.getItem('rp_curr2') || '1', 10) || 1));
+  levelStars = JSON.parse(localStorage.getItem('rp_stars2') || '{}') || {};
+  activeSkin = localStorage.getItem('rp_skin2') || 'cyan';
+} catch (e) {}
+
+function saveProgress() {
+  try {
+    localStorage.setItem('rp_max2', String(maxUnlocked));
+    localStorage.setItem('rp_curr2', String(currentLvlNum));
+    localStorage.setItem('rp_stars2', JSON.stringify(levelStars));
+    localStorage.setItem('rp_skin2', activeSkin);
+  } catch (e) {}
+}
+
+function getTotalStars() {
+  return Object.values(levelStars).reduce((a, b) => a + b, 0);
+}
+
+// --- Skins Data ---
+const SKINS = [
+  { id: 'cyan', name: 'नीला क्यूब', cost: 0, color: '#38bdf8', desc: 'क्लासिक अस्तित्व रूप' },
+  { id: 'glitch', name: 'ग्लिच भूत', cost: 5, color: '#f43f5e', desc: 'टिमटिमाता डिजिटल भूत' },
+  { id: 'solar', name: 'सुनहरा गोला', cost: 15, color: '#facc15', desc: 'चमकता हुआ सूर्य कण' },
+  { id: 'matrix', name: 'मैट्रिक्स हैकर', cost: 30, color: '#22c55e', desc: 'कोड तोड़ने वाला हैकर' },
+  { id: 'void', name: 'शून्य सम्राट', cost: 60, color: '#c084fc', desc: 'ब्रह्मांड विजेता मुकुट' }
+];
+
+// --- Web Audio Synth ---
+let audioCtx = null, soundOn = true;
+function initAudio() {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
+}
+function playTone(freq, type, dur, vol = 0.07, slideTo = null) {
+  if (!soundOn || !audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById('sndBtn').textContent = soundOn ? '🔊' : '🔇';
+  if (soundOn) { initAudio(); playTone(520, 'sine', 0.08); }
+}
+
+function mulberry32(a) {
+  return function() {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// --- Handcrafted Key Showcase Levels (1..8) ---
+const HANDCRAFTED = {
+  1: {
+    name: "पहला सौदा", desc: "कोई 1 नियम गिरवी रखें। (अकेले 'ठोस पदार्थ' मिटाया तो ज़मीन गायब होगी!)",
+    reqKeys: 1, lockedLaw: null, preBroken: null,
+    start: { x: 45, y: 280 }, exit: { x: 560, y: 274 },
+    walls: [{ x: 0, y: 320, w: 640, h: 40 }, { x: 280, y: 260, w: 40, h: 60 }],
+    voids: [], lasers: [], springs: [], movers: [], buttons: [], gates: []
+  },
+  2: {
+    name: "बंद तिजोरी", desc: "पोर्टल बंद है! गुरुत्वाकर्षण + ठोस पदार्थ दोनों गिरवी रखें।",
+    reqKeys: 2, lockedLaw: null, preBroken: null,
+    start: { x: 45, y: 280 }, exit: { x: 530, y: 255 },
+    walls: [
+      { x: 0, y: 320, w: 640, h: 40 },
+      { x: 470, y: 180, w: 150, h: 20 }, { x: 470, y: 180, w: 20, h: 140 }, { x: 600, y: 180, w: 20, h: 140 }
+    ],
+    voids: [{ x: 250, y: 295, w: 50, h: 25 }], lasers: [], springs: [], movers: [], buttons: [], gates: []
+  },
+  3: {
+    name: "अंधा पहरेदार", desc: "लेज़र से बचने के लिए 'दृष्टि/रोशनी' गिरवी रखें!",
+    reqKeys: 2, lockedLaw: null, preBroken: null,
+    start: { x: 45, y: 280 }, exit: { x: 560, y: 274 },
+    walls: [{ x: 0, y: 320, w: 640, h: 40 }, { x: 0, y: 0, w: 640, h: 20 }],
+    voids: [{ x: 315, y: 255, w: 30, h: 65 }],
+    lasers: [{ x: 220, y: 20, w: 8, h: 300 }, { x: 430, y: 20, w: 8, h: 300 }],
+    springs: [], movers: [], buttons: [], gates: []
+  },
+  4: {
+    name: "उछाल और शून्य", desc: "हरे स्प्रिंग का उपयोग करें और 3 नियम गिरवी रखें।",
+    reqKeys: 3, lockedLaw: null, preBroken: null,
+    start: { x: 40, y: 280 }, exit: { x: 545, y: 95 },
+    walls: [
+      { x: 0, y: 320, w: 640, h: 40 },
+      { x: 480, y: 50, w: 140, h: 20 }, { x: 480, y: 160, w: 140, h: 20 },
+      { x: 480, y: 50, w: 20, h: 130 }, { x: 600, y: 50, w: 20, h: 130 }
+    ],
+    voids: [{ x: 290, y: 190, w: 28, h: 130 }, { x: 385, y: 20, w: 28, h: 175 }],
+    lasers: [{ x: 195, y: 20, w: 8, h: 300 }],
+    springs: [{ x: 120, y: 308, w: 34, h: 12 }], movers: [], buttons: [], gates: []
+  },
+  5: {
+    name: "परछाई का जादू", desc: "नीले बटन पर खड़े होकर '👥 परछाई (C)' छोड़ें ताकि गेट खुला रहे!",
+    reqKeys: 1, lockedLaw: null, preBroken: null,
+    start: { x: 45, y: 280 }, exit: { x: 560, y: 274 },
+    walls: [{ x: 0, y: 320, w: 640, h: 40 }, { x: 0, y: 0, w: 640, h: 20 }],
+    voids: [], lasers: [], springs: [], movers: [],
+    buttons: [{ x: 190, y: 312, w: 36, h: 8, id: 1 }],
+    gates: [{ x: 400, y: 20, w: 18, h: 300, id: 1 }]
+  },
+  6: {
+    name: "समय का क़ैदी", desc: "'5. समय प्रवाह' गिरवी रखें—अब आपके रुकते ही दुश्मन भी रुक जाएंगे!",
+    reqKeys: 1, lockedLaw: null, preBroken: null,
+    start: { x: 40, y: 280 }, exit: { x: 565, y: 274 },
+    walls: [{ x: 0, y: 320, w: 640, h: 40 }],
+    voids: [], lasers: [], springs: [],
+    movers: [
+      { baseX: 200, baseY: 220, w: 24, h: 24, dx: 0, dy: 80, speed: 0.0045, phase: 0, x: 200, y: 220 },
+      { baseX: 330, baseY: 220, w: 24, h: 24, dx: 0, dy: 80, speed: 0.0055, phase: 2, x: 330, y: 220 },
+      { baseX: 455, baseY: 220, w: 24, h: 24, dx: 0, dy: 80, speed: 0.006, phase: 4, x: 455, y: 220 }
+    ],
+    buttons: [], gates: []
+  },
+  7: {
+    name: "अनंत सीमा", desc: "बीच की दीवार अटूट है! '6. ब्रह्मांड सीमा' बेचें और बाईं ओर से बाहर निकलें!",
+    reqKeys: 1, lockedLaw: 'matter', preBroken: null,
+    start: { x: 140, y: 280 }, exit: { x: 480, y: 274 },
+    walls: [{ x: 0, y: 320, w: 640, h: 40 }, { x: 300, y: 0, w: 30, h: 320 }],
+    voids: [], lasers: [], springs: [], movers: [], buttons: [], gates: []
+  },
+  8: {
+    name: "प्रथम महा-शून्य", desc: "4 नियम गिरवी रखकर टूटते ब्रह्मांड को पार करें!",
+    reqKeys: 4, lockedLaw: null, preBroken: null,
+    start: { x: 45, y: 170 }, exit: { x: 565, y: 170 },
+    walls: [{ x: 0, y: 320, w: 640, h: 40 }],
+    voids: [
+      { x: 175, y: 30, w: 28, h: 170 }, { x: 275, y: 175, w: 28, h: 165 },
+      { x: 375, y: 20, w: 28, h: 175 }, { x: 470, y: 180, w: 28, h: 160 }
+    ],
+    lasers: [], springs: [], movers: [], buttons: [], gates: []
+  }
+};
+
+function getChapterInfo(n) {
+  if (n % 50 === 0) return { ch: 0, title: `👑 बॉस अखाड़ा #${n / 50}` };
+  if (n <= 100) return { ch: 1, title: "अध्याय 1: भौतिकी की दरार" };
+  if (n <= 200) return { ch: 2, title: "अध्याय 2: घूमते पहरेदार" };
+  if (n <= 300) return { ch: 3, title: "अध्याय 3: प्रतिबंधित नियम" };
+  if (n <= 400) return { ch: 4, title: "अध्याय 4: शापित ब्रह्मांड" };
+  return { ch: 5, title: "अध्याय 5: महा-प्रलय" };
+}
+
+// --- Boss Level Generator (Levels 50, 100, ..., 500) ---
+function generateBossLevel(n) {
+  const tier = n / 50; // 1..10
+  const reqKeys = tier >= 6 ? 3 : 2;
+  return {
+    name: `👑 बॉस #${tier}: अस्तित्व रक्षक`,
+    desc: `नीले ओवरलोड बटन दबाकर बॉस को 3 बार झटका दें (या गुरुत्व/दृष्टि से जाल में फँसाएँ) + ${reqKeys}🔑 लें!`,
+    reqKeys, lockedLaw: null, preBroken: null,
+    isBoss: true,
+    start: { x: 40, y: 280 }, exit: { x: 575, y: 274 },
+    walls: [
+      { x: 0, y: 320, w: 640, h: 40 },
+      { x: 0, y: 0, w: 640, h: 20 },
+      { x: 180, y: 235, w: 90, h: 16 },
+      { x: 370, y: 235, w: 90, h: 16 }
+    ],
+    voids: [
+      { x: 250, y: 20, w: 140, h: 18 } // Ceiling Void trap!
+    ],
+    lasers: [],
+    springs: [{ x: 135, y: 308, w: 30, h: 12 }, { x: 475, y: 308, w: 30, h: 12 }],
+    movers: [],
+    buttons: [
+      { x: 95, y: 312, w: 32, h: 8, id: 'zapL', cooldown: 0 },
+      { x: 515, y: 312, w: 32, h: 8, id: 'zapR', cooldown: 0 }
+    ],
+    gates: [],
+    boss: {
+      x: 300, y: 120, w: 42, h: 42, hp: 3, maxHp: 3,
+      vx: 1.5 + tier * 0.14, vy: 1.0 + tier * 0.08,
+      fireCd: 110, hitCd: 0, orbs: []
+    }
+  };
+}
+
+// --- BFS Reachability Verifier ---
+function verifySolvable(lvl, sol) {
+  const grid = Array.from({ length: ROWS }, () => new Uint8Array(COLS));
+  const markRect = (r, val) => {
+    const c1 = Math.max(0, Math.floor(r.x / TILE));
+    const c2 = Math.min(COLS - 1, Math.floor((r.x + r.w - 1) / TILE));
+    const r1 = Math.max(0, Math.floor(r.y / TILE));
+    const r2 = Math.min(ROWS - 1, Math.floor((r.y + r.h - 1) / TILE));
+    for (let rr = r1; rr <= r2; rr++) for (let cc = c1; cc <= c2; cc++) grid[rr][cc] = val;
+  };
+  if (sol.matter) for (const w of lvl.walls) markRect(w, 1);
+  for (const v of lvl.voids) markRect(v, 2);
+  if (sol.sight) for (const l of lvl.lasers) markRect(l, 2);
+
+  const sc = Math.floor((lvl.start.x + 9) / TILE), sr = Math.floor((lvl.start.y + 9) / TILE);
+  const ec = Math.floor((lvl.exit.x + 16) / TILE), er = Math.floor((lvl.exit.y + 16) / TILE);
+  if (grid[sr]?.[sc] !== 0 || grid[er]?.[ec] !== 0) return false;
+
+  const vis = Array.from({ length: ROWS }, () => new Uint8Array(COLS));
+  const q = [[sc, sr]]; vis[sr][sc] = 1;
+  while (q.length > 0) {
+    const [c, r] = q.shift();
+    if (Math.abs(c - ec) <= 1 && Math.abs(r - er) <= 1) return true;
+    const dirs = sol.gravity ? [[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,-1]] : [[1,0],[-1,0],[0,-1],[0,1]];
+    for (const [dc, dr] of dirs) {
+      let nc = c + dc, nr = r + dr;
+      if (!sol.wrap) nc = (nc + COLS) % COLS;
+      if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) continue;
+      if (vis[nr][nc] || grid[nr][nc] !== 0) continue;
+      if (sol.gravity && dr < 0) {
+        let sup = false;
+        for (let k = 1; k <= 4; k++) {
+          if (nr + k >= ROWS) break;
+          if (grid[nr + k][nc] === 1 || grid[nr + k][c] === 1) { sup = true; break; }
+        }
+        if (!sup) continue;
+      }
+      vis[nr][nc] = 1; q.push([nc, nr]);
+    }
+  }
+  return false;
+}
+
+// --- Procedural Generator (Levels 9..500) ---
+function generateLevel(n) {
+  if (HANDCRAFTED[n]) return JSON.parse(JSON.stringify(HANDCRAFTED[n]));
+  if (n % 50 === 0) return generateBossLevel(n);
+
+  const chInfo = getChapterInfo(n);
+  const ch = chInfo.ch;
+
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const rng = mulberry32(n * 9973 + attempt * 131 + 777);
+    const pick = arr => arr[Math.floor(rng() * arr.length)];
+    const randInt = (a, b) => a + Math.floor(rng() * (b - a + 1));
+
+    let reqKeys = 2;
+    if (n <= 30) reqKeys = rng() < 0.5 ? 1 : 2;
+    else if (n <= 180) reqKeys = rng() < 0.6 ? 2 : 3;
+    else if (n <= 400) reqKeys = rng() < 0.45 ? 2 : (rng() < 0.8 ? 3 : 4);
+    else reqKeys = rng() < 0.4 ? 3 : 4;
+
+    let lockedLaw = null, preBroken = null;
+    const allLaws = ['gravity', 'matter', 'sight', 'friction', 'time', 'wrap'];
+    if ((ch === 3 || (ch === 5 && rng() < 0.5)) && reqKeys <= 4) lockedLaw = pick(allLaws);
+    if ((ch === 4 || (ch === 5 && !lockedLaw && rng() < 0.5)) && reqKeys <= 4) {
+      preBroken = pick(['friction', 'gravity', 'sight', 'time']);
+      if (preBroken === lockedLaw) preBroken = null;
+    }
+
+    const validSols = [];
+    for (let mask = 0; mask < 64; mask++) {
+      const sol = {
+        gravity: !(mask & 1), matter: !(mask & 2), sight: !(mask & 4),
+        friction: !(mask & 8), time: !(mask & 16), wrap: !(mask & 32)
+      };
+      if (!sol.matter && sol.gravity) continue;
+      if (lockedLaw && !sol[lockedLaw]) continue;
+      if (preBroken && sol[preBroken]) continue;
+      let kCount = 0;
+      for (const k of allLaws) if (!sol[k] && k !== preBroken) kCount++;
+      if (kCount === reqKeys) validSols.push(sol);
+    }
+    if (validSols.length === 0) {
+      lockedLaw = null; preBroken = null; reqKeys = 2;
+      validSols.push({ gravity: false, matter: false, sight: true, friction: true, time: true, wrap: true });
+    }
+    const sol = pick(validSols);
+
+    const walls = [{ x: 0, y: 320, w: 640, h: 40 }];
+    const voids = [], lasers = [], springs = [], movers = [], buttons = [], gates = [];
+
+    const useWrapLayout = !sol.wrap && sol.matter && rng() < 0.7;
+    const sc = useWrapLayout ? randInt(4, 6) : randInt(1, 2);
+    const sr = sol.gravity ? 14 : randInt(4, 13);
+    const ec = useWrapLayout ? randInt(23, 26) : randInt(27, 29);
+    const er = sol.gravity ? (rng() < 0.45 ? 14 : randInt(7, 12)) : randInt(3, 13);
+
+    const start = { x: sc * TILE + 1, y: sr * TILE };
+    const exit = { x: ec * TILE, y: er * TILE - 6 };
+
+    const safe = new Set();
+    const markSafe = (c, r) => {
+      for (let dc = 0; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) {
+        const cc = (c + dc + COLS) % COLS, rr = r + dr;
+        if (rr >= 1 && rr < 16) safe.add(`${cc},${rr}`);
+      }
+    };
+
+    if (useWrapLayout) {
+      // Wall across middle! Must wrap left edge -> right edge
+      walls.push({ x: 300, y: 20, w: 24, h: 300 });
+      for (let c = sc; c >= 0; c--) markSafe(c, sr);
+      for (let c = COLS - 1; c >= ec; c--) markSafe(c, er);
+    } else {
+      let cc = sc, cr = sr; markSafe(cc, cr);
+      while (cc < ec || cr !== er) {
+        if (cc < ec && (rng() < 0.65 || cr === er)) cc++;
+        else if (cr < er) cr++; else if (cr > er) cr--;
+        markSafe(cc, cr);
+      }
+    }
+
+    if (sol.gravity && er < 13) {
+      walls.push({ x: (ec - 2) * TILE, y: (er + 2) * TILE, w: 100, h: 16 });
+      if (er < 10) springs.push({ x: (ec - 5) * TILE, y: 308, w: 32, h: 12 });
+    }
+
+    if (!sol.sight) {
+      const lCount = randInt(1, Math.min(3, 1 + Math.floor(n / 150)));
+      for (let i = 0; i < lCount; i++) {
+        const lx = randInt(7 + i * 6, 11 + i * 6) * TILE;
+        if (Math.abs(lx - start.x) > 55 && Math.abs(lx - exit.x) > 55) {
+          lasers.push({ x: lx, y: 20, w: 8, h: 300 });
+        }
+      }
+      walls.push({ x: 0, y: 0, w: 640, h: 20 });
+    }
+
+    if (!sol.matter) {
+      const vx = Math.max(400, exit.x - 45), vy = Math.max(20, exit.y - 40);
+      const vw = 120, vh = 110;
+      walls.push({ x: vx, y: vy, w: vw, h: 16 }, { x: vx, y: Math.min(304, vy + vh - 16), w: vw, h: 16 });
+      walls.push({ x: vx, y: vy, w: 16, h: vh }, { x: Math.min(624, vx + vw - 16), y: vy, w: 16, h: vh });
+    }
+
+    // Occasional Shadow Clone Button + Gate (in non-wrap levels)
+    if (!useWrapLayout && sol.gravity && rng() < 0.25) {
+      buttons.push({ x: 160, y: 312, w: 34, h: 8, id: 1 });
+      gates.push({ x: 420, y: 20, w: 16, h: 300, id: 1 });
+    }
+
+    const voidCount = Math.min(9, 2 + Math.floor(n / 55));
+    for (let i = 0; i < voidCount; i++) {
+      const vc = randInt(4, 26);
+      const vr = sol.gravity ? randInt(13, 15) : randInt(2, 14);
+      const vw = randInt(1, 2) * TILE, vh = sol.gravity ? (16 - vr) * TILE : randInt(2, 4) * TILE;
+      let bad = false;
+      for (let dc = 0; dc < vw / TILE; dc++) for (let dr = 0; dr < vh / TILE; dr++) {
+        if (safe.has(`${vc + dc},${vr + dr}`)) bad = true;
+      }
+      const rx = vc * TILE, ry = vr * TILE;
+      if (bad || Math.hypot(rx - start.x, ry - start.y) < 60 || Math.hypot(rx - exit.x, ry - exit.y) < 65) continue;
+      voids.push({ x: rx, y: ry, w: vw, h: vh });
+    }
+
+    const wallCount = randInt(2, 4);
+    for (let i = 0; i < wallCount; i++) {
+      const wc = randInt(5, 24), wr = sol.gravity ? 13 : randInt(3, 12);
+      const ww = TILE * randInt(1, 2), wh = sol.gravity ? 60 : TILE * randInt(2, 4);
+      const rx = wc * TILE, ry = wr * TILE;
+      if (Math.hypot(rx - start.x, ry - start.y) < 55 || Math.hypot(rx - exit.x, ry - exit.y) < 55) continue;
+      let bad = false;
+      if (sol.matter) {
+        for (let dc = 0; dc < ww / TILE; dc++) for (let dr = 0; dr < wh / TILE; dr++) {
+          if (safe.has(`${wc + dc},${wr + dr}`)) bad = true;
+        }
+      }
+      if (!bad) walls.push({ x: rx, y: ry, w: ww, h: wh });
+    }
+
+    if (ch === 2 || ch === 5 || !sol.time) {
+      const mCount = !sol.time ? randInt(2, 3) : (ch === 5 ? 2 : 1);
+      for (let i = 0; i < mCount; i++) {
+        const mx = randInt(8 + i * 6, 12 + i * 6) * TILE, my = randInt(6, 11) * TILE;
+        if (Math.hypot(mx - start.x, my - start.y) < 75 || Math.hypot(mx - exit.x, my - exit.y) < 75) continue;
+        movers.push({
+          baseX: mx, baseY: my, w: 22, h: 22,
+          dx: rng() < 0.35 ? 45 : 0, dy: rng() < 0.35 ? 0 : 75,
+          speed: 0.0022 + (n / 500) * 0.002, phase: rng() * Math.PI * 2, x: mx, y: my
+        });
+      }
+    }
+
+    let hints = [];
+    if (lockedLaw) hints.push("🔒 एक नियम बंद");
+    if (preBroken) hints.push("⚡ एक नियम पहले से टूटा");
+    if (gates.length) hints.push("👥 परछाई बटन पर छोड़ें");
+    if (!sol.time) hints.push("⏳ समय रोककर निकलें");
+    if (useWrapLayout) hints.push("🌐 सीमा पार करें");
+    if (!hints.length) hints.push(`${reqKeys} नियम गिरवी रखकर रास्ता बनाएँ`);
+
+    const lvlObj = { name: chInfo.title, desc: hints.join(" • "), reqKeys, lockedLaw, preBroken, start, exit, walls, voids, lasers, springs, movers, buttons, gates };
+    if (verifySolvable(lvlObj, sol)) return lvlObj;
+  }
+
+  const fb = JSON.parse(JSON.stringify(HANDCRAFTED[2]));
+  fb.name = getChapterInfo(n).title;
+  return fb;
+}
+
+// --- Runtime State ---
+let currentLvlNum = savedLvl;
+let isCustomMode = false;
+let customLevelObj = null;
+let lvlData = null;
+let keysEarned = 0;
+let laws = { gravity: true, matter: true, sight: true, friction: true, time: true, wrap: true };
+let player = { x: 45, y: 280, w: 18, h: 18, vx: 0, vy: 0, onGround: false, coyote: 0, jumpBuf: 0 };
+let clone = null; // { x, y }
+let keys = {};
+let particles = [], trail = [];
+let shakeTimer = 0, msgTimer = 0, padVisible = true;
+let levelTimer = 0, deathsThisLevel = 0, worldClock = 0;
+
+function spawnParticles(x, y, color, count = 16) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 4;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 22 + Math.random() * 20, color, size: 2 + Math.random() * 3 });
+  }
+}
+
+function showMsg(txt, color = '#fb7185') {
+  const bar = document.getElementById('msgBar');
+  bar.textContent = txt; bar.style.color = color; msgTimer = 160;
+}
+
+function loadLevel(num, isRetry = false) {
+  isCustomMode = false;
+  document.getElementById('customBack').style.display = 'none';
+  document.getElementById('skipWrap').style.display = 'inline';
+
+  currentLvlNum = Math.max(1, Math.min(500, num));
+  if (currentLvlNum > maxUnlocked) maxUnlocked = currentLvlNum;
+  if (!isRetry) deathsThisLevel = 0;
+  saveProgress();
+
+  startLevelData(generateLevel(currentLvlNum));
+}
+
+function startCustomLevel(obj) {
+  isCustomMode = true;
+  customLevelObj = JSON.parse(JSON.stringify(obj));
+  deathsThisLevel = 0;
+  document.getElementById('customBack').style.display = 'inline';
+  document.getElementById('skipWrap').style.display = 'none';
+  startLevelData(JSON.parse(JSON.stringify(obj)));
+}
+
+function exitCustomMode() {
+  openHub('editor');
+}
+
+function startLevelData(data) {
+  lvlData = data;
+  player = { x: lvlData.start.x, y: lvlData.start.y, w: 18, h: 18, vx: 0, vy: 0, onGround: false, coyote: 0, jumpBuf: 0 };
+  laws = { gravity: true, matter: true, sight: true, friction: true, time: true, wrap: true };
+  if (lvlData.preBroken) laws[lvlData.preBroken] = false;
+  keysEarned = 0; clone = null; trail = []; levelTimer = 0;
+  updateUI();
+}
+
+function resetLevel(reason) {
+  if (isCustomMode) startLevelData(JSON.parse(JSON.stringify(customLevelObj)));
+  else loadLevel(currentLvlNum, true);
+  if (reason) showMsg(reason);
+}
+
+function skipLevel() {
+  initAudio();
+  if (currentLvlNum < 500) { loadLevel(currentLvlNum + 1); showMsg("⏭️ अगले लेवल पर पहुँचे!", "#38bdf8"); }
+}
+
+function toggleClone() {
+  initAudio();
+  if (clone) {
+    clone = null;
+    playTone(220, 'sine', 0.08);
+    showMsg("👥 परछाई वापस बुला ली गई", "#818cf8");
+  } else {
+    clone = { x: player.x, y: player.y };
+    playTone(480, 'triangle', 0.12, 0.07, 680);
+    spawnParticles(clone.x + 9, clone.y + 9, '#818cf8', 12);
+    showMsg("👥 परछाई यहाँ छोड़ दी गई!", "#818cf8");
+  }
+}
+
+function pawnLaw(lawName) {
+  initAudio();
+  if (lvlData.lockedLaw === lawName || lvlData.preBroken === lawName || !laws[lawName]) return;
+  laws[lawName] = false;
+  keysEarned++;
+  playTone(280, 'triangle', 0.14, 0.09, 640);
+  spawnParticles(player.x + 9, player.y + 9, '#facc15', 14);
+  // Boss gets stunned slightly when a law breaks!
+  if (lvlData.boss && lvlData.boss.hp > 0) {
+    showMsg("⚡ नियम टूटा! बॉस अस्थिर हो गया!", "#facc15");
+  }
+  updateUI();
+}
+
+function updateUI() {
+  const title = isCustomMode ? "🛠️ कस्टम लेवल" : `लेवल ${currentLvlNum}/500 • ${lvlData.name}`;
+  document.getElementById('lvlTitle').textContent = title;
+  document.getElementById('lvlDesc').textContent = lvlData.desc;
+  document.getElementById('keyBadge').textContent = `🔑 ${keysEarned}/${lvlData.reqKeys}`;
+
+  const def = {
+    gravity: "शून्य-गुरुत्व (तैरें)", matter: "दीवारों के आर-पार",
+    sight: "अंधेरा + लेज़र बंद", friction: "बिना रुके फिसलन",
+    time: "रुकने पर समय फ़्रीज़", wrap: "स्क्रीन आर-पार रैप"
+  };
+
+  for (const name of ['gravity', 'matter', 'sight', 'friction', 'time', 'wrap']) {
+    const btn = document.getElementById(`btn-${name}`), sub = document.getElementById(`sub-${name}`);
+    btn.classList.remove('pawned', 'locked', 'prebroken'); btn.disabled = false;
+    if (lvlData.lockedLaw === name) {
+      btn.classList.add('locked'); btn.disabled = true; sub.textContent = "🔒 बंद";
+    } else if (lvlData.preBroken === name) {
+      btn.classList.add('prebroken'); btn.disabled = true; sub.textContent = "⚡ पहले से टूटा";
+    } else if (!laws[name]) {
+      btn.classList.add('pawned'); btn.disabled = true; sub.textContent = "गिरवी (+1🔑)";
+    } else {
+      sub.textContent = def[name];
+    }
+  }
+}
+
+// --- Controls ---
+window.addEventListener('keydown', e => {
+  initAudio();
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Space'].includes(e.key)) e.preventDefault();
+  if ((e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') && !keys[e.key]) player.jumpBuf = 7;
+  keys[e.key] = true;
+  if (e.key === 'r' || e.key === 'R') resetLevel("रीसेट किया गया");
+  if (e.key === 'c' || e.key === 'C') toggleClone();
+  if (e.key === '1') pawnLaw('gravity'); if (e.key === '2') pawnLaw('matter');
+  if (e.key === '3') pawnLaw('sight');   if (e.key === '4') pawnLaw('friction');
+  if (e.key === '5') pawnLaw('time');    if (e.key === '6') pawnLaw('wrap');
+});
+window.addEventListener('keyup', e => { keys[e.key] = false; });
+window.addEventListener('blur', () => { keys = {}; });
+
+document.querySelectorAll('.pad-btn[data-key]').forEach(btn => {
+  const k = btn.getAttribute('data-key');
+  const press = e => { e.preventDefault(); initAudio(); if (k === 'ArrowUp' && !keys[k]) player.jumpBuf = 7; keys[k] = true; btn.classList.add('active'); };
+  const release = e => { e.preventDefault(); keys[k] = false; btn.classList.remove('active'); };
+  btn.addEventListener('pointerdown', press); btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release); btn.addEventListener('pointerleave', release);
+});
+
+function togglePad() { padVisible = !padVisible; document.getElementById('gamepad').classList.toggle('hidden', !padVisible); }
+
+// --- Physics ---
+function rectsOverlap(a, b, pad = 0) {
+  return a.x + pad < b.x + b.w && a.x + a.w - pad > b.x && a.y + pad < b.y + b.h && a.y + a.h - pad > b.y;
+}
+
+function killPlayer(reason) {
+  deathsThisLevel++;
+  playTone(150, 'sawtooth', 0.25, 0.1, 45);
+  spawnParticles(player.x + 9, player.y + 9, '#ef4444', 22);
+  shakeTimer = 14;
+  resetLevel(reason);
+}
+
+function damageBoss(reason) {
+  const b = lvlData.boss;
+  if (!b || b.hp <= 0 || b.hitCd > 0) return;
+  b.hp--; b.hitCd = 75;
+  shakeTimer = 16;
+  playTone(180, 'square', 0.22, 0.1, 60);
+  spawnParticles(b.x + 21, b.y + 21, '#facc15', 26);
+  if (b.hp <= 0) {
+    b.orbs = [];
+    playTone(520, 'sine', 0.4, 0.1, 900);
+    spawnParticles(b.x + 21, b.y + 21, '#f43f5e', 45);
+    showMsg("💥 बॉस नष्ट हुआ! पोर्टल की सुरक्षा हट गई!", "#4ade80");
+  } else {
+    showMsg(`${reason} (बॉस HP: ${b.hp}/3)`, "#facc15");
+  }
+}
+
+function update(dt) {
+  if (document.getElementById('hubModal').classList.contains('open')) return;
+
+  levelTimer += dt / 60;
+  document.getElementById('timerPill').textContent = `⏱️ ${Math.floor(levelTimer)}s`;
+  if (msgTimer > 0) { msgTimer -= dt; if (msgTimer <= 0) document.getElementById('msgBar').textContent = ""; }
+  if (shakeTimer > 0) shakeTimer -= dt;
+
+  const left = keys['ArrowLeft'] || keys['a'] || keys['A'];
+  const right = keys['ArrowRight'] || keys['d'] || keys['D'];
+  const up = keys['ArrowUp'] || keys['w'] || keys['W'];
+  const down = keys['ArrowDown'] || keys['s'] || keys['S'];
+  const jumpHold = up || keys[' '];
+
+  // Time Flow factor (Upgrade #2: Time stops when you stop!)
+  const isMoving = Math.abs(player.vx) > 0.2 || Math.abs(player.vy) > 0.2 || left || right || up || down;
+  const worldDt = laws.time ? dt : (isMoving ? dt : 0);
+  worldClock += worldDt * 16.667;
+
+  // Moving Sentinels
+  for (const m of lvlData.movers) {
+    m.x = m.baseX + Math.sin(worldClock * m.speed + m.phase) * m.dx;
+    m.y = m.baseY + Math.sin(worldClock * m.speed + m.phase) * m.dy;
+  }
+
+  // Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  if (player.onGround) player.coyote = 6; else if (player.coyote > 0) player.coyote -= dt;
+  if (player.jumpBuf > 0) player.jumpBuf -= dt;
+
+  // Horizontal
+  if (laws.friction) player.vx = (right ? 3.7 : 0) - (left ? 3.7 : 0);
+  else {
+    if (left) player.vx -= 0.24 * dt; if (right) player.vx += 0.24 * dt;
+    player.vx *= Math.pow(0.992, dt); player.vx = Math.max(-5.2, Math.min(5.2, player.vx));
+  }
+
+  // Vertical
+  if (laws.gravity) {
+    player.vy += 0.45 * dt; if (player.vy > 10) player.vy = 10;
+    if ((player.jumpBuf > 0 || (jumpHold && player.onGround)) && player.coyote > 0) {
+      player.vy = -9.4; player.onGround = false; player.coyote = 0; player.jumpBuf = 0;
+      playTone(260, 'sine', 0.1, 0.05, 480);
+    }
+  } else {
+    if (laws.friction) player.vy = (down ? 3.3 : 0) - (up ? 3.3 : 0);
+    else {
+      if (up) player.vy -= 0.24 * dt; if (down) player.vy += 0.24 * dt;
+      player.vy *= Math.pow(0.992, dt); player.vy = Math.max(-5.2, Math.min(5.2, player.vy));
+    }
+  }
+
+  // Check active buttons (Player OR Shadow Clone!)
+  const activeButtons = new Set();
+  for (const b of lvlData.buttons) {
+    if (b.cooldown > 0) b.cooldown -= worldDt;
+    const hitP = rectsOverlap(player, b);
+    const hitC = clone && rectsOverlap({ x: clone.x, y: clone.y, w: 18, h: 18 }, b);
+    if (hitP || hitC) {
+      activeButtons.add(b.id);
+      if ((b.id === 'zapL' || b.id === 'zapR') && b.cooldown <= 0 && lvlData.boss && lvlData.boss.hp > 0) {
+        b.cooldown = 160;
+        damageBoss("⚡ ओवरलोड झटका लगा!");
+      }
+    }
+  }
+
+  // Solid colliders (Walls + closed Gates)
+  const solids = [...lvlData.walls];
+  for (const g of lvlData.gates) {
+    if (!activeButtons.has(g.id)) solids.push(g);
+  }
+
+  // Move X & World Wrap
+  player.x += player.vx * dt;
+  if (!laws.wrap) {
+    if (player.x + player.w < 0) player.x = canvas.width - 2;
+    else if (player.x > canvas.width) player.x = 2 - player.w;
+  } else {
+    if (player.x < 0) { player.x = 0; if (!laws.friction) player.vx *= -0.6; }
+    if (player.x + player.w > canvas.width) { player.x = canvas.width - player.w; if (!laws.friction) player.vx *= -0.6; }
+  }
+
+  if (laws.matter) {
+    for (const w of solids) {
+      if (rectsOverlap(player, w)) {
+        if (player.vx > 0) player.x = w.x - player.w; else if (player.vx < 0) player.x = w.x + w.w;
+        player.vx = laws.friction ? 0 : player.vx * -0.6;
+      }
+    }
+  }
+
+  // Move Y
+  player.y += player.vy * dt;
+  player.onGround = false;
+  if (player.y < 0) { player.y = 0; if (!laws.friction) player.vy *= -0.6; else player.vy = 0; }
+  if (!laws.gravity && player.y + player.h > canvas.height) {
+    player.y = canvas.height - player.h;
+    if (!laws.friction) player.vy *= -0.6; else player.vy = 0;
+  }
+
+  if (laws.matter) {
+    for (const w of solids) {
+      if (rectsOverlap(player, w)) {
+        if (player.vy > 0) { player.y = w.y - player.h; player.vy = 0; player.onGround = true; }
+        else if (player.vy < 0) { player.y = w.y + w.h; player.vy = laws.friction ? 0 : player.vy * -0.6; }
+      }
+    }
+  }
+
+  trail.push({ x: player.x, y: player.y });
+  if (trail.length > 7) trail.shift();
+
+  // Springs
+  for (const s of lvlData.springs) {
+    if (rectsOverlap(player, s)) {
+      player.vy = laws.gravity ? -12.6 : -4.8; player.onGround = false;
+      playTone(350, 'triangle', 0.16, 0.08, 780); spawnParticles(s.x + s.w/2, s.y, '#4ade80', 8);
+    }
+  }
+
+  // Boss AI & Orbs
+  if (lvlData.boss && lvlData.boss.hp > 0) {
+    const b = lvlData.boss;
+    if (b.hitCd > 0) b.hitCd -= worldDt;
+
+    if (!laws.gravity) {
+      // Gravity OFF -> Boss floats up into ceiling void traps!
+      b.y -= 1.6 * worldDt;
+      if (b.y < 24) { b.y = 24; damageBoss("🌌 गुरुत्वहीन होकर बॉस छत से टकराया!"); b.y = 140; }
+    } else {
+      b.x += b.vx * worldDt;
+      b.y += b.vy * worldDt;
+      if (b.x < 70 || b.x + b.w > 570) b.vx *= -1;
+      if (b.y < 45 || b.y + b.h > 210) b.vy *= -1;
+    }
+
+    // Fire orbs (only active when Sight is ON!)
+    b.fireCd -= worldDt;
+    if (b.fireCd <= 0 && laws.sight) {
+      b.fireCd = 95;
+      const ang = Math.atan2((player.y + 9) - (b.y + 21), (player.x + 9) - (b.x + 21));
+      b.orbs.push({ x: b.x + 16, y: b.y + 16, w: 10, h: 10, vx: Math.cos(ang) * 2.8, vy: Math.sin(ang) * 2.8 });
+    }
+    for (let i = b.orbs.length - 1; i >= 0; i--) {
+      const o = b.orbs[i];
+      o.x += o.vx * worldDt; o.y += o.vy * worldDt;
+      if (o.x < 0 || o.x > 640 || o.y < 0 || o.y > 360) { b.orbs.splice(i, 1); continue; }
+      if (laws.sight && rectsOverlap(player, o, 1)) { killPlayer("💀 बॉस के ऊर्जा गोले ने आपको मार दिया!"); return; }
+    }
+    if (rectsOverlap(player, b, 3)) { killPlayer("💀 बॉस से टकरा गए!"); return; }
+  }
+
+  // Hazards
+  if (player.y > canvas.height + 16) { killPlayer("💀 ठोस ज़मीन के बिना आप पाताल में गिर गए!"); return; }
+  for (const v of lvlData.voids) if (rectsOverlap(player, v, 2)) { killPlayer("💀 बैंगनी शून्य (Void) ने निगल लिया!"); return; }
+  for (const m of lvlData.movers) if (rectsOverlap(player, m, 2)) { killPlayer("💀 घूमते पहरेदार से टकरा गए!"); return; }
+  if (laws.sight) for (const l of lvlData.lasers) if (rectsOverlap(player, l, 1)) { killPlayer("💀 लाल लेज़र ने देख लिया!"); return; }
+
+  // Exit Portal
+  const exitBox = { x: lvlData.exit.x, y: lvlData.exit.y, w: 32, h: 32 };
+  if (rectsOverlap(player, exitBox)) {
+    if (lvlData.boss && lvlData.boss.hp > 0) {
+      showMsg("🛡️ पहले बॉस को हराएँ (3 HP)!", "#f43f5e");
+    } else if (keysEarned >= lvlData.reqKeys) {
+      playTone(440, 'sine', 0.14, 0.09, 880);
+      spawnParticles(lvlData.exit.x + 16, lvlData.exit.y + 16, '#facc15', 26);
+
+      if (isCustomMode) {
+        showMsg("🏆 कमाल! आपने कस्टम लेवल जीत लिया!", "#4ade80");
+        startLevelData(JSON.parse(JSON.stringify(customLevelObj)));
+        return;
+      }
+
+      // 3-Star Rating
+      let stars = 1;
+      if (deathsThisLevel === 0) stars = levelTimer <= 18 ? 3 : 2;
+      const prev = levelStars[currentLvlNum] || 0;
+      if (stars > prev) levelStars[currentLvlNum] = stars;
+      saveProgress();
+
+      const starStr = "⭐".repeat(stars);
+      if (currentLvlNum < 500) {
+        loadLevel(currentLvlNum + 1);
+        showMsg(`${starStr} शानदार! लेवल ${currentLvlNum} खुला!`, "#4ade80");
+      } else {
+        showMsg(`${starStr} अद्भुत! आपने सभी 500 लेवल्स जीत लिए!`, "#facc15");
+      }
+    } else {
+      showMsg(`🔒 पोर्टल बंद है! ${lvlData.reqKeys - keysEarned} और नियम गिरवी रखें।`, "#facc15");
+    }
+  }
+}
+
+function draw() {
+  ctx.save();
+  if (shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Reality Glitch background pulse when laws are broken
+  const brokenCount = Object.values(laws).filter(v => !v).length;
+  if (brokenCount >= 2 && Math.random() < brokenCount * 0.03) {
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.06)';
+    ctx.fillRect(0, Math.random() * 360, 640, 4 + Math.random() * 12);
+  }
+
+  // Grid
+  ctx.strokeStyle = '#111936'; ctx.lineWidth = 1;
+  for (let x = 0; x < 640; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 360); ctx.stroke(); }
+  for (let y = 0; y < 360; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(640, y); ctx.stroke(); }
+
+  // Walls
+  for (const w of lvlData.walls) {
+    if (laws.matter) {
+      ctx.fillStyle = '#334155'; ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.strokeStyle = '#475569'; ctx.strokeRect(w.x, w.y, w.w, w.h);
+    } else {
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)'; ctx.setLineDash([5, 5]); ctx.strokeRect(w.x, w.y, w.w, w.h); ctx.setLineDash([]);
+    }
+  }
+
+  // Buttons & Gates
+  const activeBtns = new Set();
+  for (const b of lvlData.buttons) {
+    const hit = rectsOverlap(player, b) || (clone && rectsOverlap({ x: clone.x, y: clone.y, w: 18, h: 18 }, b));
+    if (hit) activeBtns.add(b.id);
+    const ready = !b.cooldown || b.cooldown <= 0;
+    ctx.fillStyle = hit ? '#4ade80' : (ready ? '#38bdf8' : '#475569');
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+  }
+  for (const g of lvlData.gates) {
+    if (!activeBtns.has(g.id)) {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.7)'; ctx.fillRect(g.x, g.y, g.w, g.h);
+      ctx.strokeStyle = '#bae6fd'; ctx.strokeRect(g.x, g.y, g.w, g.h);
+    } else {
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.35)'; ctx.setLineDash([4, 6]); ctx.strokeRect(g.x, g.y, g.w, g.h); ctx.setLineDash([]);
+    }
+  }
+
+  // Springs
+  for (const s of lvlData.springs) {
+    ctx.fillStyle = '#22c55e'; ctx.fillRect(s.x, s.y, s.w, s.h);
+    ctx.fillStyle = '#86efac'; ctx.fillRect(s.x + 2, s.y, s.w - 4, 4);
+  }
+
+  // Voids & Movers
+  const pulse = 0.7 + 0.3 * Math.sin(Date.now() * 0.008);
+  for (const v of lvlData.voids) {
+    ctx.fillStyle = `rgba(168, 85, 247, ${0.48 * pulse})`; ctx.fillRect(v.x, v.y, v.w, v.h);
+    ctx.strokeStyle = '#c084fc'; ctx.strokeRect(v.x, v.y, v.w, v.h);
+  }
+  for (const m of lvlData.movers) {
+    ctx.fillStyle = laws.time ? '#ec4899' : '#64748b';
+    ctx.fillRect(m.x, m.y, m.w, m.h);
+    ctx.strokeStyle = '#f9a8d4'; ctx.strokeRect(m.x, m.y, m.w, m.h);
+  }
+
+  // Lasers
+  for (const l of lvlData.lasers) {
+    if (laws.sight) {
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.85)'; ctx.fillRect(l.x, l.y, l.w, l.h);
+    } else {
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.25)'; ctx.setLineDash([4, 8]); ctx.strokeRect(l.x, l.y, l.w, l.h); ctx.setLineDash([]);
+    }
+  }
+
+  // Boss Draw
+  if (lvlData.boss && lvlData.boss.hp > 0) {
+    const b = lvlData.boss;
+    ctx.fillStyle = b.hitCd > 0 ? '#ffffff' : '#e11d48';
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = '#fda4af'; ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = '#fff'; ctx.font = '18px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(laws.sight ? '👁️' : '😵', b.x + 21, b.y + 27);
+    // Boss HP Bar
+    for (let i = 0; i < b.maxHp; i++) {
+      ctx.fillStyle = i < b.hp ? '#facc15' : '#334155';
+      ctx.fillRect(b.x + i * 14, b.y - 10, 11, 5);
+    }
+    // Orbs
+    for (const o of b.orbs) {
+      ctx.fillStyle = laws.sight ? '#fb7185' : 'rgba(148,163,184,0.3)';
+      ctx.beginPath(); ctx.arc(o.x + 5, o.y + 5, 5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // Exit Portal
+  const bossAlive = lvlData.boss && lvlData.boss.hp > 0;
+  const unlocked = !bossAlive && keysEarned >= lvlData.reqKeys;
+  const ex = lvlData.exit.x, ey = lvlData.exit.y;
+  ctx.fillStyle = unlocked ? 'rgba(250, 204, 21, 0.25)' : 'rgba(100, 116, 139, 0.2)';
+  ctx.strokeStyle = unlocked ? '#facc15' : (bossAlive ? '#f43f5e' : '#64748b');
+  ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(ex + 16, ey + 16, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = unlocked ? '#facc15' : '#94a3b8'; ctx.font = '15px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(unlocked ? '★' : (bossAlive ? '🛡️' : '🔒'), ex + 16, ey + 21);
+
+  // Shadow Clone
+  if (clone) {
+    ctx.fillStyle = 'rgba(129, 140, 248, 0.55)'; ctx.fillRect(clone.x, clone.y, 18, 18);
+    ctx.strokeStyle = '#a5b4fc'; ctx.setLineDash([3, 3]); ctx.strokeRect(clone.x, clone.y, 18, 18); ctx.setLineDash([]);
+  }
+
+  // Player & Skin
+  const sk = SKINS.find(s => s.id === activeSkin) || SKINS[0];
+  for (let i = 0; i < trail.length; i++) {
+    ctx.fillStyle = sk.color; ctx.globalAlpha = (i + 1) * 0.05;
+    ctx.fillRect(trail[i].x, trail[i].y, 18, 18);
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = sk.color;
+  if (activeSkin === 'solar') {
+    ctx.beginPath(); ctx.arc(player.x + 9, player.y + 9, 9, 0, Math.PI * 2); ctx.fill();
+  } else {
+    const gx = activeSkin === 'glitch' && Math.random() < 0.2 ? (Math.random() - 0.5) * 4 : 0;
+    ctx.fillRect(player.x + gx, player.y, 18, 18);
+    if (activeSkin === 'void') { ctx.fillStyle = '#facc15'; ctx.font = '11px sans-serif'; ctx.fillText('👑', player.x + 9, player.y - 2); }
+  }
+
+  // Particles
+  for (const p of particles) {
+    ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.life / 40);
+    ctx.fillRect(p.x, p.y, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+
+  // Darkness Mask
+  if (!laws.sight) {
+    const px = player.x + 9, py = player.y + 9;
+    const grad = ctx.createRadialGradient(px, py, 28, px, py, 128);
+    grad.addColorStop(0, 'rgba(6, 9, 19, 0)'); grad.addColorStop(1, 'rgba(4, 6, 14, 0.98)');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 640, 360);
+    ctx.fillStyle = unlocked ? 'rgba(250, 204, 21, 0.45)' : 'rgba(148, 163, 184, 0.25)';
+    ctx.beginPath(); ctx.arc(ex + 16, ey + 16, 6, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// --- Hub Modal (500 Levels, Skins, Editor) ---
+let modalChap = 1;
+function openHub(tab) {
+  switchHub(tab);
+  document.getElementById('hubModal').classList.add('open');
+}
+function closeHub() { document.getElementById('hubModal').classList.remove('open'); }
+function switchHub(tab) {
+  for (const t of ['levels', 'skins', 'editor']) {
+    document.getElementById(`tab-${t}`).classList.toggle('active', t === tab);
+    document.getElementById(`body-${t}`).style.display = t === tab ? 'block' : 'none';
+  }
+  document.getElementById('starTotal').textContent = getTotalStars();
+  if (tab === 'levels') { modalChap = Math.ceil(currentLvlNum / 100); renderLevelsTab(); }
+  if (tab === 'skins') renderSkinsTab();
+  if (tab === 'editor') renderEditor();
+}
+
+function unlockAll500() { unlockAllMode = true; maxUnlocked = 500; saveProgress(); renderLevelsTab(); }
+function renderLevelsTab() {
+  const tabs = document.getElementById('chapTabs'); tabs.innerHTML = '';
+  for (let c = 1; c <= 5; c++) {
+    const b = document.createElement('button');
+    b.className = 'tab-btn' + (modalChap === c ? ' active' : '');
+    b.textContent = `${(c - 1) * 100 + 1}–${c * 100}`;
+    b.onclick = () => { modalChap = c; renderLevelsTab(); };
+    tabs.appendChild(b);
+  }
+  const grid = document.getElementById('lvlGrid'); grid.innerHTML = '';
+  const startN = (modalChap - 1) * 100 + 1, endN = modalChap * 100;
+  for (let n = startN; n <= endN; n++) {
+    const cell = document.createElement('button');
+    const isUnlocked = unlockAllMode || n <= maxUnlocked;
+    const st = levelStars[n] || 0;
+    cell.className = 'lvl-cell' + (n % 50 === 0 ? ' boss' : '');
+    if (n === currentLvlNum && !isCustomMode) cell.classList.add('curr');
+    else if (st > 0) cell.classList.add('done');
+    else if (!isUnlocked) cell.classList.add('locked');
+
+    cell.innerHTML = `${n % 50 === 0 ? '👑' : (isUnlocked ? '' : '🔒')}${n}` + (st > 0 ? `<span class="lvl-stars">${'⭐'.repeat(st)}</span>` : '');
+    if (isUnlocked) cell.onclick = () => { loadLevel(n); closeHub(); };
+    grid.appendChild(cell);
+  }
+}
+
+function renderSkinsTab() {
+  const total = getTotalStars();
+  const grid = document.getElementById('skinGrid'); grid.innerHTML = '';
+  for (const s of SKINS) {
+    const owned = total >= s.cost, eq = activeSkin === s.id;
+    const card = document.createElement('div');
+    card.className = 'skin-card' + (eq ? ' equipped' : '');
+    card.innerHTML = `
+      <div class="skin-preview" style="background:${s.color}; border-radius:${s.id==='solar'?'50%':'4px'};"></div>
+      <b style="font-size:0.82rem;">${s.name}</b>
+      <small style="font-size:0.65rem;color:#94a3b8;">${s.desc}</small>
+      <button class="icon-btn ${eq?'gold':''}" style="margin-top:4px;" ${owned?'':'disabled'}>
+        ${eq ? '✓ चुना हुआ' : (owned ? 'चुनें' : `🔒 ${s.cost} ⭐ चाहिए`)}
+      </button>
+    `;
+    if (owned) card.querySelector('button').onclick = () => { activeSkin = s.id; saveProgress(); renderSkinsTab(); };
+    grid.appendChild(card);
+  }
+}
+
+// --- Level Editor ---
+const edCanvas = document.getElementById('edCanvas'), edCtx = edCanvas.getContext('2d');
+let edTool = 'wall';
+let edGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+let edStart = { c: 2, r: 14 }, edExit = { c: 28, r: 14 };
+function initDefaultEd() {
+  edGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+  for (let c = 0; c < COLS; c++) { edGrid[16][c] = 'wall'; edGrid[17][c] = 'wall'; }
+  edStart = { c: 2, r: 14 }; edExit = { c: 28, r: 14 };
+}
+initDefaultEd();
+
+const TOOLS = [
+  { id: 'wall', label: '🧱 दीवार' }, { id: 'void', label: '🟣 शून्य' },
+  { id: 'laser', label: '🔴 लेज़र' }, { id: 'spring', label: '🟢 स्प्रिंग' },
+  { id: 'btn', label: '🔘 बटन' }, { id: 'gate', label: '🚧 गेट' },
+  { id: 'start', label: '🟦 स्टार्ट' }, { id: 'exit', label: '★ पोर्टल' },
+  { id: 'erase', label: '🧹 मिटाएँ' }
+];
+const toolsEl = document.getElementById('edTools');
+for (const t of TOOLS) {
+  const b = document.createElement('button');
+  b.className = 'ed-tool' + (t.id === edTool ? ' active' : '');
+  b.textContent = t.label;
+  b.onclick = () => {
+    edTool = t.id;
+    document.querySelectorAll('.ed-tool').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+  };
+  toolsEl.appendChild(b);
+}
+
+let edDrawing = false;
+function handleEdPaint(e) {
+  const rect = edCanvas.getBoundingClientRect();
+  const c = Math.max(0, Math.min(COLS - 1, Math.floor(((e.clientX - rect.left) / rect.width) * COLS)));
+  const r = Math.max(0, Math.min(ROWS - 1, Math.floor(((e.clientY - rect.top) / rect.height) * ROWS)));
+  if (edTool === 'start') { edStart = { c, r }; edGrid[r][c] = null; }
+  else if (edTool === 'exit') { edExit = { c, r }; edGrid[r][c] = null; }
+  else if (edTool === 'erase') edGrid[r][c] = null;
+  else edGrid[r][c] = edTool;
+  renderEditor();
+}
+edCanvas.addEventListener('pointerdown', e => { edDrawing = true; handleEdPaint(e); });
+edCanvas.addEventListener('pointermove', e => { if (edDrawing) handleEdPaint(e); });
+window.addEventListener('pointerup', () => { edDrawing = false; });
+
+function renderEditor() {
+  edCtx.clearRect(0, 0, 640, 360);
+  edCtx.strokeStyle = '#1e293b';
+  for (let c = 0; c <= COLS; c++) { edCtx.beginPath(); edCtx.moveTo(c*TILE,0); edCtx.lineTo(c*TILE,360); edCtx.stroke(); }
+  for (let r = 0; r <= ROWS; r++) { edCtx.beginPath(); edCtx.moveTo(0,r*TILE); edCtx.lineTo(640,r*TILE); edCtx.stroke(); }
+
+  const colMap = { wall:'#475569', void:'#a855f7', laser:'#ef4444', spring:'#22c55e', btn:'#38bdf8', gate:'#0284c7' };
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const t = edGrid[r][c];
+    if (t) { edCtx.fillStyle = colMap[t]; edCtx.fillRect(c*TILE+1, r*TILE+1, TILE-2, TILE-2); }
+  }
+  edCtx.fillStyle = '#38bdf8'; edCtx.fillRect(edStart.c*TILE+2, edStart.r*TILE+2, TILE-4, TILE-4);
+  edCtx.fillStyle = '#facc15'; edCtx.font = '16px sans-serif'; edCtx.textAlign = 'center';
+  edCtx.fillText('★', edExit.c*TILE+10, edExit.r*TILE+16);
+}
+
+function clearEditor() { initDefaultEd(); renderEditor(); }
+
+function buildCustomLevelObj() {
+  const walls = [], voids = [], lasers = [], springs = [], buttons = [], gates = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const t = edGrid[r][c], x = c * TILE, y = r * TILE;
+    if (t === 'wall') walls.push({ x, y, w: TILE, h: TILE });
+    if (t === 'void') voids.push({ x, y, w: TILE, h: TILE });
+    if (t === 'laser') lasers.push({ x: x + 6, y, w: 8, h: TILE });
+    if (t === 'spring') springs.push({ x, y: y + 8, w: TILE, h: 12 });
+    if (t === 'btn') buttons.push({ x, y: y + 12, w: TILE, h: 8, id: 1 });
+    if (t === 'gate') gates.push({ x, y, w: TILE, h: TILE, id: 1 });
+  }
+  return {
+    name: "मेरा लेवल", desc: "कस्टम बनाया गया लेवल!",
+    reqKeys: parseInt(document.getElementById('edKeys').value, 10) || 1,
+    lockedLaw: null, preBroken: null,
+    start: { x: edStart.c * TILE + 1, y: edStart.r * TILE },
+    exit: { x: edExit.c * TILE - 6, y: edExit.r * TILE - 6 },
+    walls, voids, lasers, springs, movers: [], buttons, gates
+  };
+}
+
+function playEditedLevel() { closeHub(); startCustomLevel(buildCustomLevelObj()); }
+
+function exportCode() {
+  const cells = [];
+  const map = { wall:'w', void:'v', laser:'l', spring:'s', btn:'b', gate:'g' };
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (edGrid[r][c]) cells.push([c, r, map[edGrid[r][c]]]);
+  }
+  const payload = { k: document.getElementById('edKeys').value, st: [edStart.c, edStart.r], ex: [edExit.c, edExit.r], d: cells };
+  const code = "RP1:" + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  document.getElementById('shareInput').value = code;
+  try { navigator.clipboard.writeText(code); } catch(e) {}
+  showMsg("📤 शेयर कोड बन गया! इसे कॉपी करके दोस्त को भेजें।", "#4ade80");
+}
+
+function importCode() {
+  try {
+    const raw = document.getElementById('shareInput').value.trim();
+    if (!raw.startsWith("RP1:")) throw new Error();
+    const p = JSON.parse(decodeURIComponent(escape(atob(raw.slice(4)))));
+    edGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    const rev = { w:'wall', v:'void', l:'laser', s:'spring', b:'btn', g:'gate' };
+    for (const [c, r, t] of p.d) if (rev[t] && edGrid[r]) edGrid[r][c] = rev[t];
+    edStart = { c: p.st[0], r: p.st[1] }; edExit = { c: p.ex[0], r: p.ex[1] };
+    document.getElementById('edKeys').value = String(p.k || 2);
+    renderEditor();
+    showMsg("📥 लेवल लोड हो गया! 'टेस्ट खेलें' दबाएँ।", "#38bdf8");
+  } catch (e) {
+    showMsg("⚠️ अमान्य शेयर कोड!", "#fb7185");
+  }
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min((now - lastTime) / 16.667, 2.5);
+  lastTime = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loadLevel(currentLvlNum);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
